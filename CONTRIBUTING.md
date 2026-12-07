@@ -11,6 +11,19 @@
 - Scalanie tylko po code review
 - Nie scalaj własnych PR bez przeglądu
 
+
+## Szablon Pull Requesta
+
+Przy tworzeniu PR w GitHub (UI lub `gh pr create` bez własnego `--body`)
+automatycznie wstawiany jest szablon z pliku:
+
+`.github/pull_request_template.md`
+
+Wypełnij wszystkie sekcje. Minimalnie: **Jira**, **Opis**, **Plan testów**, **Lista kontrolna**.
+
+Przykład tytułu: `CHECK-58: UI inspekcji CSV`
+
+
 ## Zależności
 
 - Jedyny menedżer pakietów: **pnpm**
