@@ -1,12 +1,11 @@
-/* CI_CD_VERIFY */
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "DataGuard — ocena jakości danych dla AI",
+  title: "DataGuard — ocena jakości danych",
   description:
-    "Statyczne demo platformy DataGuard: ocena i zarządzanie jakością danych dla systemów AI i analitycznych.",
+    "DataGuard: wczytaj CSV, sprawdź kompletność i unikalność, przejrzyj problemy oraz zalecenia regułowe.",
   icons: {
     icon: "/favicon.ico",
   },

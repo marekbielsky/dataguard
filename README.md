@@ -74,6 +74,15 @@ Uruchamiane z katalogu głównego repozytorium:
   pnpm-lock.yaml
 ```
 
+
+## Sprint 2 — UI (CHECK-58)
+
+- `/` — strona startowa z przejściem do inspekcji i przykładowego wyniku
+- `/inspection` — wczytanie CSV, odczyt raportu po ID, metryki, problemy, zalecenia
+- Przykładowy raport lokalnie: `/inspection?demo=1` (bez API)
+- Upload CSV i GET po realnym ID wymagają endpointów CHECK-57 (`POST/GET /api/inspections`)
+- Notatka integracyjna: `apps/web/src/app/inspection/INTEGRATION.md`
+
 ## Publikacja
 
 Hosting: **Render** (darmowy Web Service, bez płatnych dodatków).
