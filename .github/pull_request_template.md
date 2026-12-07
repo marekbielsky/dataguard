@@ -1,32 +1,70 @@
 ## Jira
 
-- Identyfikator: `CHECK-…`
-- Link do zgłoszenia: 
+- **Identyfikator:** `CHECK-…`
+- **Epik / Sprint (opcjonalnie):** 
+- **Link:** 
+
+## Typ zmiany
+
+- [ ] FE / UI (`apps/web`)
+- [ ] Backend / API
+- [ ] Moduł domenowy (parse / quality / recommendations / store)
+- [ ] DevOps / CI / docs
+- [ ] Inne: 
 
 ## Opis zmian
 
-<!-- Co zostało zrobione i dlaczego. -->
+<!-- Co zostało zrobione i dlaczego (1–5 zdań). -->
+
+## Zakres plików
+
+<!-- Kluczowe ścieżki, np. apps/web/src/app/inspection/ -->
 
 ## Plan testów
 
-<!-- Jak sprawdzić zmiany lokalnie / na preview. -->
+Jak sprawdzić lokalnie / na preview:
 
-- [ ] `pnpm install --frozen-lockfile`
+```bash
+pnpm install --frozen-lockfile
+pnpm lint
+pnpm typecheck
+pnpm build
+pnpm dev   # jeśli dotyczy UI
+```
+
 - [ ] `pnpm lint`
 - [ ] `pnpm typecheck`
 - [ ] `pnpm build`
-- [ ] `pnpm dev` (jeśli dotyczy UI)
+- [ ] `pnpm dev` / ręczne sprawdzenie UI (jeśli dotyczy)
+- [ ] Kontrakt API / integracja (jeśli dotyczy)
 
-## Lista kontrolna weryfikacji
+**Scenariusze UI / API (wypełnij lub skreśl):**
 
-- [ ] Tytuł PR zawiera identyfikator Jira (np. `CHECK-2: …`)
-- [ ] Commity zawierają identyfikator Jira
-- [ ] `pnpm-lock.yaml` zaktualizowany razem z zależnościami (jeśli dotyczy)
-- [ ] Brak sekretów i plików `.env` w diffie
-- [ ] Dokumentacja zaktualizowana (README / docs), jeśli zmiana tego wymaga
+- [ ] 
+- [ ] 
+
+## Lista kontrolna
+
+- [ ] Tytuł PR ma identyfikator Jira (np. `CHECK-58: …`)
+- [ ] Commity mają identyfikator Jira
+- [ ] Gałąź nazwana sensownie (np. `CHECK-58-…`)
+- [ ] `pnpm-lock.yaml` zaktualizowany **razem** ze zmianą zależności (jeśli dotyczy)
+- [ ] Brak sekretów, tokenów i plików `.env` w diffie
+- [ ] Dokumentacja zaktualizowana (README / `docs/` / notatka integracyjna), jeśli trzeba
 - [ ] CI (lint, typecheck, build) przechodzi
-- [ ] Reviewer wyznaczony; scalenie dopiero po review
+- [ ] Nie scalam samodzielnie — czekam na review
 
-## Uwagi / ryzyka
+## Wpływ na integrację (CHECK-57 / zespół)
 
-<!-- Opcjonalnie: breaking changes, blokady, follow-upy. -->
+<!-- Dla Damiana i autorów modułów: kontrakt, endpointy, typy, breaking changes. Napisz „brak”, jeśli nie dotyczy. -->
+
+- **Klient / API / typy:** 
+- **Do weryfikacji po merge:** 
+
+## Uwagi / ryzyka / follow-upy
+
+<!-- Breaking changes, blokady, znane ograniczenia. -->
+
+## Screenshoty (opcjonalnie, UI)
+
+<!-- Wklej zrzuty szeroki / wąski ekran. -->
