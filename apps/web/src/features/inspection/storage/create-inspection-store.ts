@@ -2,28 +2,15 @@
  * CHECK-62: magazyn wyników inspekcji w pamięci procesu.
  *
  * Notatka integracyjna (CHECK-57):
- * - Docelowo: apps/web/src/features/inspection/storage/create-inspection-store.ts
+ * - Zintegrowane w CHECK-57; typy z ../contract, adapter w ../server/inspection-store.ts.
  * - Adapter tworzy jedną instancję na proces, współdzieloną przez oba Route Handlers,
  *   z generatorem UUID (nextId) i czasem ISO UTC (now). POST używa save, GET używa get.
  * - Dane znikają po restarcie i nie są współdzielone między workerami.
  */
 
-export type IssueCode = 'MISSING_VALUE' | 'DUPLICATE_KEY' | 'MISSING_KEY_COLUMN'
-export type QualityIssue = { code: IssueCode; column: string; records: number[] }
-export type Metric = { numerator: number; denominator: number; ratio: number | null }
-export type QualityReport = {
-  rowCount: number
-  completeness: Metric
-  uniqueness: Metric
-  issues: QualityIssue[]
-}
-export type Recommendation = { code: IssueCode; column: string; records: number[]; action: string }
-export type InspectionDraft = {
-  filename: string
-  report: QualityReport
-  recommendations: Recommendation[]
-}
-export type Inspection = InspectionDraft & { id: string; createdAt: string }
+import type { Inspection, InspectionDraft, Metric, QualityIssue } from '../contract'
+
+export type { Inspection, InspectionDraft }
 export type SaveResult =
   | { ok: true; inspection: Inspection }
   | { ok: false; code: 'ID_COLLISION' }
