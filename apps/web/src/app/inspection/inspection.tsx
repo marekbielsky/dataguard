@@ -8,29 +8,16 @@ import {
   type ReactNode,
 } from "react";
 import Link from "next/link";
+import type {
+  Inspection,
+  InspectionApiResponse,
+  InspectionErrorCode,
+  IssueCode,
+  Metric,
+  QualityIssue as Issue,
+} from "@/features/inspection/contract";
 import "./inspection.css";
 
-type Metric = { numerator: number; denominator: number; ratio: number | null };
-type Issue = {
-  code: "MISSING_VALUE" | "DUPLICATE_KEY" | "MISSING_KEY_COLUMN";
-  column: string;
-  records: number[];
-};
-type Inspection = {
-  id: string;
-  filename: string;
-  createdAt: string;
-  report: {
-    rowCount: number;
-    completeness: Metric;
-    uniqueness: Metric;
-    issues: Issue[];
-  };
-  recommendations: (Issue & { action: string })[];
-};
-type InspectionApiResponse =
-  | { ok: true; inspection: Inspection }
-  | { ok: false; code: string; record?: number };
 type ViewState =
   | { status: "idle" | "loading" }
   | { status: "success"; result: Inspection }
@@ -60,13 +47,13 @@ const demo: Inspection = {
   ],
 };
 
-const issueNames: Record<Issue["code"], string> = {
+const issueNames: Record<IssueCode, string> = {
   MISSING_VALUE: "Brak wartości",
   DUPLICATE_KEY: "Powtórzony klucz",
   MISSING_KEY_COLUMN: "Brak kolumny klucza",
 };
 
-const errors: Record<string, string> = {
+const errors: Record<InspectionErrorCode, string> = {
   INVALID_INPUT: "Nieprawidłowy plik wejściowy.",
   FILE_TOO_LARGE: "Plik przekracza 256 KiB.",
   INVALID_ENCODING: "Plik musi mieć kodowanie UTF-8.",

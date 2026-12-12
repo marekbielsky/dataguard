@@ -1,5 +1,9 @@
 # Sprint 2 — skrzynka dostaw kodu
 
+> **Status: zintegrowane (CHECK-57).** Wszystkie cztery moduły zostały przeniesione do
+> `apps/web/src/features/inspection/`, a ich typy zebrano we wspólnym `contract.ts`.
+> Foldery `CHECK-*` zostają puste (z `.gitkeep`) na wypadek poprawek.
+
 Miejsce na **pojedyncze pliki TypeScript** od wykonawców CHECK-59–62.
 To **nie jest** kod produkcyjny aplikacji. Integrator (Damian, CHECK-57)
 przenosi zaakceptowane pliki do:

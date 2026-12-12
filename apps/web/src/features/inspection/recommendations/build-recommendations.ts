@@ -2,7 +2,7 @@
  * CHECK-61 — Generować regułowe zalecenia dla wykrytych problemów (Sprint 2, DataGuard).
  * Autor: Kacper Popławski
  *
- * Samodzielny moduł: TypeScript strict, bez pakietów i importów.
+ * Samodzielny moduł: TypeScript strict, bez pakietów; typy z ../contract (CHECK-57).
  * Reguły są deterministyczne: brak modelu AI, sieci, losowości, I/O i edycji danych.
  * Dla każdego problemu (QualityIssue) zwraca dokładnie jedno zalecenie (Recommendation)
  * z tym samym code i column, kopią records i stałym tekstem action. Kolejność jest zachowana.
@@ -14,11 +14,9 @@
  * - klasyfikacja i walidacja źródeł są poza modułem; brak dekoratorów i providerów.
  */
 
-export type IssueCode = 'MISSING_VALUE' | 'DUPLICATE_KEY' | 'MISSING_KEY_COLUMN';
+import type { IssueCode, QualityIssue, Recommendation } from '../contract';
 
-export type QualityIssue = { code: IssueCode; column: string; records: number[] };
-
-export type Recommendation = { code: IssueCode; column: string; records: number[]; action: string };
+export type { IssueCode, QualityIssue, Recommendation };
 
 /** Wyczerpujące mapowanie kod problemu -> tekst zalecenia (zwykły tekst, bez HTML). */
 const ACTIONS: { readonly [K in IssueCode]: string } = {

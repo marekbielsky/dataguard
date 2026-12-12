@@ -1,8 +1,11 @@
-export type Dataset = { headers: string[]; rows: string[][] };
-export type IssueCode = 'MISSING_VALUE' | 'DUPLICATE_KEY' | 'MISSING_KEY_COLUMN';
-export type QualityIssue = { code: IssueCode; column: string; records: number[] };
-export type Metric = { numerator: number; denominator: number; ratio: number | null };
-export type QualityReport = { rowCount: number; completeness: Metric; uniqueness: Metric; issues: QualityIssue[] };
+/**
+ * DataGuard — Sprint 2
+ * CHECK-60: ocena jakości (kompletność, unikalność klucza).
+ * Zintegrowane w CHECK-57; typy pochodzą z ../contract.
+ */
+import type { Dataset, Metric, QualityIssue, QualityReport } from '../contract';
+
+export type { Dataset, Metric, QualityIssue, QualityReport };
 
 function metric(numerator: number, denominator: number): Metric {
   return { numerator, denominator, ratio: denominator === 0 ? null : numerator / denominator };

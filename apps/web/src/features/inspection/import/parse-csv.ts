@@ -2,25 +2,16 @@
  * DataGuard — Sprint 2
  * CHECK-59: CSV parser
  *
- * Docelowa ścieżka integracji dla Damiana:
- * apps/web/src/features/inspection/import/parse-csv.ts
+ * Zintegrowane w CHECK-57; typy pochodzą z ../contract.
  *
  * Parser odpowiada wyłącznie za strukturę CSV.
  * Nie wykonuje operacji HTTP, zapisu ani normalizacji
  * wartości domenowych.
  */
 
-export type Dataset = {
-  headers: string[];
-  rows: string[][];
-};
+import type { CsvErrorCode, Dataset } from '../contract';
 
-export type CsvErrorCode =
-  | 'EMPTY_FILE'
-  | 'INVALID_HEADER'
-  | 'BAD_CSV'
-  | 'ROW_WIDTH'
-  | 'NO_ROWS';
+export type { CsvErrorCode, Dataset };
 
 export type CsvResult =
   | { ok: true; dataset: Dataset }
