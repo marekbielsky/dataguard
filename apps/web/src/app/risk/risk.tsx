@@ -128,10 +128,10 @@ export default function RiskPage() {
         <h1>DataGuard | Ocena ryzyka</h1>
         <code>SCREEN_ID: RISK_SCREENING</code>
       </header>
-      <nav className="dg-nav" aria-label="Nawigacja">
+      <nav className="dg-nav" aria-label="Nawigacja główna">
         <Link href="/">[NAV_01] Start</Link>
-        <Link href="/catalog">[NAV_03] Katalog</Link>
         <Link href="/inspection">[NAV_02] Inspekcja</Link>
+        <Link href="/catalog">[NAV_03] Katalog</Link>
         <Link href="/risk" aria-current="page">
           [NAV_04] Ryzyko
         </Link>
