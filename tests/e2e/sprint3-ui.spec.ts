@@ -47,10 +47,12 @@ test.describe("Sprint 3 E2E UI flow", () => {
     );
     const vis = page.locator('select[name="visibility"], #visibility').first();
     if ((await vis.count()) > 0) await vis.selectOption("CATALOG");
-    await page.locator('button[type="submit"]').first().click();
-    await expect(page.locator("body")).toContainText(/CATALOG|v1|wersj|zbiór|dataset/i, {
-      timeout: 45_000,
-    });
+    await page.getByTestId("catalog-submit").click();
+    await expect(page.getByTestId("catalog-form-ok")).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByTestId("catalog-form-ok")).toContainText(/Zapisano zbiór/i);
+    // BUG-001: po sukcesie nie może być komunikatu błędu rejestracji
+    await expect(page.getByTestId("catalog-form-error")).toHaveCount(0);
+    await expect(page.getByTestId("catalog-list-table")).toBeVisible({ timeout: 15_000 });
 
     // 2. Risk assessment
     await page.goto("/risk");

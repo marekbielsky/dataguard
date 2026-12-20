@@ -101,8 +101,10 @@ export default function CatalogPage() {
     setBusy(true);
     setFormError(null);
     setFormOk(null);
+    // currentTarget po await bywa null — zachowaj referencję formularza
+    const formEl = event.currentTarget;
     try {
-      const form = new FormData(event.currentTarget);
+      const form = new FormData(formEl);
       const res = await fetch("/api/catalog/datasets", {
         method: "POST",
         body: form,
@@ -114,10 +116,19 @@ export default function CatalogPage() {
         return;
       }
       setFormOk(`Zapisano zbiór ${body.dataset.datasetId}, wersja ${body.version.version}.`);
-      event.currentTarget.reset();
-      await loadList();
+      formEl.reset();
+      try {
+        await loadList();
+      } catch {
+        // rejestracja OK — błąd odświeżenia listy nie jest błędem zapisu
+        setList({
+          status: "error",
+          message: "Zapisano zbiór, ale nie udało się odświeżyć listy.",
+        });
+      }
     } catch {
       setFormError("Nie udało się zarejestrować zbioru.");
+      setFormOk(null);
     } finally {
       pending.current = false;
       setBusy(false);
