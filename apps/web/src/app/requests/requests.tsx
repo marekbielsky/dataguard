@@ -66,14 +66,14 @@ export default function RequestsPage() {
         <h1>DataGuard | Wnioski</h1>
         <code>T01–T03 · demo</code>
       </header>
-      <nav className="dg-nav">
-        <Link href="/">Start</Link>
+      <nav className="dg-nav" aria-label="Nawigacja główna">
+        <Link href="/">[NAV_01] Start</Link>
+        <Link href="/inspection">[NAV_02] Inspekcja</Link>
+        <Link href="/catalog">[NAV_03] Katalog</Link>
+        <Link href="/risk">[NAV_04] Ryzyko</Link>
         <Link href="/requests" aria-current="page">
-          Wnioski
+          [NAV_05] Wnioski
         </Link>
-        <Link href="/catalog">Katalog</Link>
-        <Link href="/risk">Ryzyko</Link>
-        <Link href="/inspection">Inspekcja</Link>
       </nav>
       <div className="dg-note" role="note">
         Aplikacja demonstracyjna (RAM). Wybór aktora to symulacja, nie logowanie. Złożenie ≠

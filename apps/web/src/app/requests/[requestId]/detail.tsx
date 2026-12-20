@@ -128,12 +128,14 @@ export default function RequestDetail({ requestId }: { requestId: string }) {
         <h1>Wniosek</h1>
         <code>{requestId}</code>
       </header>
-      <nav className="dg-nav">
-        <Link href="/">Start</Link>
-        <Link href="/catalog">Katalog</Link>
-        <Link href="/inspection">Inspekcja</Link>
-        <Link href="/risk">Ryzyko</Link>
-        <Link href="/requests">Wnioski</Link>
+      <nav className="dg-nav" aria-label="Nawigacja główna">
+        <Link href="/">[NAV_01] Start</Link>
+        <Link href="/inspection">[NAV_02] Inspekcja</Link>
+        <Link href="/catalog">[NAV_03] Katalog</Link>
+        <Link href="/risk">[NAV_04] Ryzyko</Link>
+        <Link href="/requests" aria-current="page">
+          [NAV_05] Wnioski
+        </Link>
       </nav>
       <div className="dg-note" role="note">
         Aplikacja demonstracyjna (RAM, aktorzy U-01/U-02). Złożenie wniosku ≠ zatwierdzenie.

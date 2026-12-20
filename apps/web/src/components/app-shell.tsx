@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 
 const LINKS = [
   { href: "/", label: "[NAV_01] Start" },
-  { href: "/catalog", label: "[NAV_03] Katalog" },
   { href: "/inspection", label: "[NAV_02] Inspekcja" },
+  { href: "/catalog", label: "[NAV_03] Katalog" },
   { href: "/risk", label: "[NAV_04] Ryzyko" },
   { href: "/requests", label: "[NAV_05] Wnioski" },
 ] as const;

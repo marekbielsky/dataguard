@@ -345,10 +345,10 @@ export default function InspectionPage() {
       </header>
       <nav className="dg-nav" aria-label="Nawigacja główna">
         <Link href="/">[NAV_01] Start</Link>
-        <Link href="/catalog">[NAV_03] Katalog</Link>
         <Link href="/inspection" aria-current="page">
           [NAV_02] Inspekcja
         </Link>
+        <Link href="/catalog">[NAV_03] Katalog</Link>
         <Link href="/risk">[NAV_04] Ryzyko</Link>
         <Link href="/requests">[NAV_05] Wnioski</Link>
       </nav>

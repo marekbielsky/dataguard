@@ -26,28 +26,28 @@ export default function Home() {
             </thead>
             <tbody>
               <tr>
-                <th scope="row">Katalog</th>
-                <td>Zbiory, wersje, metadane, snapshot jakości i kontaktów</td>
-                <td>
-                  <Link href="/catalog">/catalog</Link>
-                </td>
-              </tr>
-              <tr>
-                <th scope="row">Inspekcja</th>
+                <th scope="row">[NAV_02] Inspekcja</th>
                 <td>CSV: kompletność, unikalność, profile, kontakty, IQR, similarity</td>
                 <td>
                   <Link href="/inspection">/inspection</Link>
                 </td>
               </tr>
               <tr>
-                <th scope="row">Ryzyko</th>
+                <th scope="row">[NAV_03] Katalog</th>
+                <td>Zbiory, wersje, metadane, snapshot jakości i kontaktów</td>
+                <td>
+                  <Link href="/catalog">/catalog</Link>
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">[NAV_04] Ryzyko</th>
                 <td>Kwestionariusz v1.0 dla konkretnej wersji z katalogu</td>
                 <td>
                   <Link href="/risk">/risk</Link>
                 </td>
               </tr>
               <tr>
-                <th scope="row">Wnioski</th>
+                <th scope="row">[NAV_05] Wnioski</th>
                 <td>T01–T03: DRAFT → submit z raportem i opcjonalną oceną</td>
                 <td>
                   <Link href="/requests">/requests</Link>
