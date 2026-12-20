@@ -58,41 +58,71 @@ export default function RequestDetail({ requestId }: { requestId: string }) {
     void load();
   }, [load]);
 
+  function formSnapshot() {
+    const inspectionId = form.inspectionId.trim() === "" ? null : form.inspectionId.trim();
+    const assessmentId = form.assessmentId.trim() === "" ? null : form.assessmentId.trim();
+    return {
+      intendedUse: form.intendedUse,
+      usageScope: form.usageScope,
+      justification: form.justification,
+      riskNotes: form.riskNotes,
+      inspectionId,
+      assessmentId,
+    };
+  }
+
+  function isFormDirty(r: UsageRequest): boolean {
+    const snap = formSnapshot();
+    return (
+      snap.intendedUse !== r.fields.intendedUse ||
+      snap.usageScope !== r.fields.usageScope ||
+      snap.justification !== r.fields.justification ||
+      snap.riskNotes !== r.fields.riskNotes ||
+      snap.inspectionId !== r.fields.inspectionId ||
+      snap.assessmentId !== r.fields.assessmentId
+    );
+  }
+
+  /** T02 — zwraca zaktualizowany wniosek albo null przy błędzie. */
+  async function saveDraft(current: UsageRequest): Promise<UsageRequest | null> {
+    const changes = formSnapshot();
+    const res = await fetch(`/api/requests/${encodeURIComponent(requestId)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        actorId,
+        expectedRevision: current.revision,
+        changes,
+      }),
+    });
+    const body = await res.json();
+    if (!body.ok) {
+      setError(
+        `${body.code}${body.field ? ` (${body.field})` : ""} — odśwież przy REVISION_CONFLICT`,
+      );
+      await load();
+      return null;
+    }
+    const next = body.request as UsageRequest;
+    setReq(next);
+    setForm({
+      intendedUse: next.fields.intendedUse,
+      usageScope: next.fields.usageScope,
+      justification: next.fields.justification,
+      riskNotes: next.fields.riskNotes,
+      inspectionId: next.fields.inspectionId ?? "",
+      assessmentId: next.fields.assessmentId ?? "",
+    });
+    return next;
+  }
+
   async function patch(e: FormEvent) {
     e.preventDefault();
     if (!req || busy) return;
     setBusy(true);
     setError(null);
     try {
-      const inspectionId = form.inspectionId.trim() === "" ? null : form.inspectionId.trim();
-      const assessmentId = form.assessmentId.trim() === "" ? null : form.assessmentId.trim();
-      const changes: Record<string, unknown> = {
-        intendedUse: form.intendedUse,
-        usageScope: form.usageScope,
-        justification: form.justification,
-        riskNotes: form.riskNotes,
-        inspectionId,
-        assessmentId,
-      };
-      const res = await fetch(`/api/requests/${encodeURIComponent(requestId)}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ actorId, expectedRevision: req.revision, changes }),
-      });
-      const body = await res.json();
-      if (!body.ok) {
-        setError(
-          `${body.code}${body.field ? ` (${body.field})` : ""} — odśwież przy REVISION_CONFLICT`,
-        );
-        await load();
-        return;
-      }
-      setReq(body.request);
-      setForm((f) => ({
-        ...f,
-        inspectionId: body.request.fields.inspectionId ?? "",
-        assessmentId: body.request.fields.assessmentId ?? "",
-      }));
+      await saveDraft(req);
     } finally {
       setBusy(false);
     }
@@ -103,10 +133,17 @@ export default function RequestDetail({ requestId }: { requestId: string }) {
     setBusy(true);
     setError(null);
     try {
+      // BUG: wybór assessment w UI bez T02 nie trafiał do magazynu — T03 brał stary snapshot.
+      let current = req;
+      if (isFormDirty(current)) {
+        const saved = await saveDraft(current);
+        if (!saved) return;
+        current = saved;
+      }
       const res = await fetch(`/api/requests/${encodeURIComponent(requestId)}/submit`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ actorId, expectedRevision: req.revision }),
+        body: JSON.stringify({ actorId, expectedRevision: current.revision }),
       });
       const body = await res.json();
       if (!body.ok) {

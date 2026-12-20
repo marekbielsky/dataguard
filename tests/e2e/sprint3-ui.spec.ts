@@ -113,30 +113,46 @@ test.describe("Sprint 3 E2E UI flow", () => {
       .filter({ hasText: /DRAFT|Utwórz/i })
       .click();
 
-    // 4. Detail: fill fields, attach assessment, submit
+    // 4. Detail: najpierw zapis pól BEZ oceny (rev 2)
     await expect(page.getByTestId("request-detail")).toBeVisible({ timeout: 30_000 });
     await page.getByTestId("field-intendedUse").fill("Prognoza obciążenia E2E R004");
     await page.getByTestId("field-usageScope").fill("Zespół demo; agregaty; 30 dni");
     await page.getByTestId("field-justification").fill("Test E2E R004");
     await page.getByTestId("field-riskNotes").fill("Dane syntetyczne");
-
     const insp = page.getByTestId("select-inspection");
     await expect(insp.locator("option")).not.toHaveCount(1, { timeout: 15_000 });
     await insp.selectOption({ index: 1 });
-
+    // odłącz ocenę z deep-linku i zapisz pola + raport (bez assessment)
     const asel = page.getByTestId("select-assessment");
     await expect(asel.locator("option")).not.toHaveCount(1, { timeout: 15_000 });
-    await asel.selectOption({ index: 1 });
-
+    await asel.selectOption({ index: 0 }); // — brak —
     await page.getByTestId("request-save").click();
-    // zapis musi podbić rewizję zanim submit
     await expect(page.getByTestId("request-status")).toContainText(/rev [2-9]/, {
       timeout: 20_000,
     });
+    await expect(page.getByTestId("request-risk-empty")).toBeVisible({ timeout: 10_000 });
+
+    // 5. Ponowny wybór oceny w UI (dirty) — bez Zapisz, od razu T03 (auto-save T02)
+    await asel.selectOption({ index: 1 });
     await page.getByTestId("request-submit").click();
     await expect(page.getByTestId("request-status")).toContainText("SUBMITTED", {
       timeout: 30_000,
     });
+    await expect(page.getByTestId("request-submitted-risk")).toContainText(
+      /LOW_SCREENING|HIGH_RISK|UNDETERMINED|POTENTIAL/i,
+    );
+    await expect(page.getByTestId("request-submitted-risk")).not.toContainText(
+      "Nie dołączono oceny ryzyka",
+    );
+
+    // 6. Reload — migawka zachowuje ocenę
+    await page.reload();
+    await expect(page.getByTestId("request-status")).toContainText("SUBMITTED", {
+      timeout: 30_000,
+    });
+    await expect(page.getByTestId("request-submitted-risk")).not.toContainText(
+      "Nie dołączono oceny ryzyka",
+    );
     await expect(page.getByTestId("request-history")).toBeVisible();
   });
 });
