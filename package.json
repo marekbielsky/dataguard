@@ -5,7 +5,11 @@
     "dev": "pnpm --filter @dataguard/web dev",
     "lint": "pnpm --filter @dataguard/web lint",
     "typecheck": "pnpm --filter @dataguard/web typecheck",
-    "build": "pnpm --filter @dataguard/web build"
+    "build": "pnpm --filter @dataguard/web build",
+    "test:unit": "node --experimental-strip-types --test 'apps/web/src/**/*.test.mjs'",
+    "test": "pnpm test:unit",
+    "test:e2e:http": "node scripts/run-s3-e2e-http.mjs",
+    "check:quick": "pnpm lint && pnpm typecheck && pnpm test:unit && pnpm build"
   },
   "engines": {
     "node": ">=20.9.0",

@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { connection, NextResponse } from "next/server";
 
 import type { CatalogErrorCode, CatalogListResponse, CatalogRegisterResponse } from "@/features/catalog/contract";
 import { getCatalogStore } from "@/features/catalog/server/catalog-store";
@@ -28,6 +28,7 @@ function reply(body: CatalogRegisterResponse | CatalogListResponse, okStatus: nu
 
 /** GET /api/catalog/datasets — lista zbiorów z latestVersion. */
 export async function GET() {
+  await connection(); // RAM store — nie snapshot z builda
   const datasets = getCatalogStore().list();
   return reply({ ok: true, datasets }, 200);
 }

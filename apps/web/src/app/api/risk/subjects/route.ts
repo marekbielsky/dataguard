@@ -1,13 +1,13 @@
-import { NextResponse } from "next/server";
-
+import { connection, NextResponse } from "next/server";
 import type { RiskSubjectsResponse } from "@/features/risk/contract";
-import { listDemoSubjects } from "@/features/risk/server/demo-subjects";
+import { listCatalogRiskSubjects } from "@/features/risk/server/catalog-adapters";
 
-/** GET /api/risk/subjects — w #13 wyłącznie DEMO. */
+/** GET /api/risk/subjects — rzeczywiste wersje katalogu (pusta lista = pusty stan). */
 export async function GET() {
+  await connection(); // RAM store — nie snapshot z builda
   const body: RiskSubjectsResponse = {
     ok: true,
-    subjects: listDemoSubjects(),
+    subjects: listCatalogRiskSubjects(),
   };
   return NextResponse.json(body, {
     status: 200,

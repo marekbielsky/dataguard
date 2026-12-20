@@ -1,0 +1,13 @@
+id,customer,email,phone,amount,order_date,region
+1,Atlas North,atlas1@example.org,+12025550101,100.00,2026-12-01,North
+2,Atlas Norta,atlas2@example.org,+12025550102,105.00,2026-12-02,North
+3,Beta Copper,beta@example.org,+12025550103,110.00,2026-12-03,East
+4,Cobalt River,,+12025550104,115.00,2026-12-04,West
+5,Delta Forest,delta@example.org,+12025550105,120.00,2026-12-05,South
+6,Echo Cloud,echo@example.org,+12025550106,125.00,2026-12-06,North
+7,Fjord Amber,fjord@example.org,+12025550107,130.00,2026-12-07,East
+8,Gamma Stone,gamma@example.org,+12025550108,135.00,2026-12-08,
+9,Helix Silver,invalid-email,+12025550109,140.00,2026-12-09,South
+10,Iris Meadow,iris@example.org,+12025550110,145.00,2026-12-10,West
+11,Jade Summit,jade@example.org,+12025550111,150.00,2026-02-30,East
+11,Kilo Harbour,kilo@example.org,+12025550112,9999.00,2026-12-12,North

@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import type { RiskErrorCode, RiskListResponse, RiskAssessmentResponse } from "@/features/risk/contract";
 import { MAX_BODY_BYTES } from "@/features/risk/contract";
 import { createAssessment } from "@/features/risk/server/create-assessment";
-import { resolveDemoSubject } from "@/features/risk/server/demo-subjects";
+import { resolveCatalogRiskSubject } from "@/features/risk/server/catalog-adapters";
 import { getRiskStore } from "@/features/risk/server/risk-store";
 import { isUuid } from "@/features/risk/validation";
 
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
 
   const result = await createAssessment(raw, {
     store: getRiskStore(),
-    resolveSubject: resolveDemoSubject,
+    resolveSubject: resolveCatalogRiskSubject,
   });
   return json(result, 201);
 }

@@ -17,6 +17,9 @@ import type {
   QualityReport,
 } from '../contract'
 import type { Profile } from '../analysis/profile'
+import type { Contact } from '../analysis/contacts'
+import type { Pairs } from '../analysis/similarity'
+import type { IqrColumnResult } from '../contract'
 
 export type { Inspection, InspectionDraft }
 export type SaveResult =
@@ -50,12 +53,60 @@ const copyProfile = ({ column, format, matched, total, exceptions }: Profile): P
   exceptions: [...exceptions],
 })
 
+const copyContact = (c: Contact): Contact => ({
+  column: c.column,
+  label: c.label,
+  matched: c.matched,
+  total: c.total,
+  headerMatch: c.headerMatch,
+  score: c.score,
+})
+
+const copyIqr = (r: IqrColumnResult): IqrColumnResult => ({
+  column: r.column,
+  status: r.status,
+  q1: r.q1,
+  q3: r.q3,
+  lower: r.lower,
+  upper: r.upper,
+  outlierRecords: [...r.outlierRecords],
+  sampleSize: r.sampleSize,
+})
+
+const copyPairs = (p: Pairs): Pairs => ({
+  column: p.column,
+  comparisons: p.comparisons,
+  truncated: p.truncated,
+  skippedLong: p.skippedLong,
+  pairs: p.pairs.map((x) => ({ ...x })),
+})
+
 /** Głęboka kopia analysis; brak pola w starszym raporcie nie tworzy pustego profilu. */
 const copyAnalysis = (analysis: QualityAnalysis | undefined): QualityAnalysis | undefined => {
   if (analysis === undefined) return undefined
-  return {
+  const next: QualityAnalysis = {
     profiles: analysis.profiles.map(copyProfile),
+    contacts: [],
+    iqr: [],
+    similarity: [],
   }
+  // Zachowaj brak pól w starszych raportach (tylko profiles).
+  if (Object.prototype.hasOwnProperty.call(analysis, 'contacts')) {
+    next.contacts = (analysis.contacts ?? []).map(copyContact)
+  } else {
+    delete (next as { contacts?: unknown }).contacts
+  }
+  if (Object.prototype.hasOwnProperty.call(analysis, 'iqr')) {
+    next.iqr = (analysis.iqr ?? []).map(copyIqr)
+  } else {
+    delete (next as { iqr?: unknown }).iqr
+  }
+  if (Object.prototype.hasOwnProperty.call(analysis, 'similarity')) {
+    next.similarity = (analysis.similarity ?? []).map(copyPairs)
+  } else {
+    delete (next as { similarity?: unknown }).similarity
+  }
+  return next
 }
 
 // Kopiowane są tylko pola z kontraktu, więc dodatkowe właściwości obiektu

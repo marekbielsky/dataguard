@@ -9,6 +9,8 @@
  */
 
 import type { Profile } from "./analysis/profile";
+import type { Contact } from "./analysis/contacts";
+import type { Pairs } from "./analysis/similarity";
 
 /** Wynik parsowania CSV: przycięte nagłówki i surowe wiersze danych. */
 export type Dataset = {
@@ -23,9 +25,27 @@ export type QualityIssue = { code: IssueCode; column: string; records: number[] 
 
 export type Metric = { numerator: number; denominator: number; ratio: number | null };
 
-/** Opcjonalna sekcja analizy — obecna w nowych raportach po PR #14. */
+/** Wynik IQR dla jednej kolumny NUMBER (numery rekordów CSV). */
+export type IqrColumnResult = {
+  column: string;
+  status: "TOO_FEW" | "ZERO_IQR" | "OK" | "SKIPPED";
+  q1: number | null;
+  q3: number | null;
+  lower: number | null;
+  upper: number | null;
+  /** Numery rekordów CSV (header = 1). */
+  outlierRecords: number[];
+  sampleSize: number;
+};
+
+/** Opcjonalna sekcja analizy — nowe raporty po integracji S3. */
 export type QualityAnalysis = {
   profiles: Profile[];
+  /** Obecne w raportach po integracji S3. */
+  contacts?: Contact[];
+  iqr?: IqrColumnResult[];
+  /** Maks. 3 kolumny TEXT (kolejność nagłówków). */
+  similarity?: Pairs[];
 };
 
 export type QualityReport = {
