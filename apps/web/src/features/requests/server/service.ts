@@ -191,6 +191,13 @@ export async function patchRequest(
   let nextRisk = copyRisk(current.riskEvidence);
   const changed = new Set<keyof RequestFields>();
 
+  // F06: zawsze potwierdź bieżącą wersję katalogu (istnienie + kwalifikowalność)
+  {
+    const live = await loadCatalogSubject(deps.ports, nextFields.datasetVersionId, actor.actorId);
+    if (isErr(live)) return live;
+    nextSubject = copySubject(live);
+  }
+
   if (ch.datasetVersionId !== undefined && ch.datasetVersionId !== prevVersionId) {
     if (ch.inspectionId != null || ch.assessmentId != null) {
       return { ok: false, code: "INVALID_INPUT", field: "changes" };
@@ -213,14 +220,17 @@ export async function patchRequest(
       nextFields.intendedUse = ch.intendedUse;
       changed.add("intendedUse");
       if (prev.trim() !== ch.intendedUse.trim()) {
-        if (ch.assessmentId != null) {
-          return { ok: false, code: "INVALID_INPUT", field: "changes.assessmentId" };
+        // Nowe assessmentId w tym samym PATCH jest dozwolone (verifyRisk sprawdzi zgodność).
+        // Bez nowego assessmentId — odłącz starą ocenę (cel się zmienił).
+        if (ch.assessmentId === undefined) {
+          if (nextFields.assessmentId !== null) {
+            nextFields.assessmentId = null;
+            changed.add("assessmentId");
+          }
+          nextRisk = null;
+        } else {
+          nextRisk = null;
         }
-        if (nextFields.assessmentId !== null) {
-          nextFields.assessmentId = null;
-          changed.add("assessmentId");
-        }
-        nextRisk = null;
       }
     }
   }

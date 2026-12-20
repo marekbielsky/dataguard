@@ -24,7 +24,13 @@ jobs:
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_branch == 'main'
     steps:
-      - name: Trigger deploy for CI-verified commit
+      - name: Checkout main for HEAD check
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Deploy only if CI SHA is still main HEAD
         env:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
           SERVICE_ID: srv-dc172hmc6qcc73cp5esg
@@ -34,21 +40,24 @@ jobs:
           set -euo pipefail
           if [ -z "${RENDER_API_KEY:-}" ]; then
             echo "Missing RENDER_API_KEY secret" >&2
-            echo "Owner: GitHub → Settings → Secrets and variables → Actions → RENDER_API_KEY" >&2
-            echo "Source: Render Dashboard → Account Settings → API Keys" >&2
+            echo "Owner: GitHub → Settings → Secrets → Actions → RENDER_API_KEY" >&2
             exit 1
           fi
           if [ -z "${COMMIT_SHA:-}" ]; then
-            echo "Missing COMMIT_SHA from workflow_run.head_sha" >&2
+            echo "Missing COMMIT_SHA" >&2
             exit 1
           fi
-          # Tylko pełny SHA (40 hex) — chroni przed pustym/niepoprawnym identyfikatorem
           if ! [[ "$COMMIT_SHA" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "COMMIT_SHA must be 40-char lowercase hex, got: ${COMMIT_SHA}" >&2
+            echo "COMMIT_SHA must be 40-char hex" >&2
             exit 1
           fi
-          echo "CI workflow_run id=${WORKFLOW_ID}"
-          echo "Deploying verified commit ${COMMIT_SHA}"
+          MAIN_HEAD=$(git rev-parse HEAD)
+          echo "CI workflow=${WORKFLOW_ID} sha=${COMMIT_SHA}"
+          echo "main HEAD=${MAIN_HEAD}"
+          if [ "$COMMIT_SHA" != "$MAIN_HEAD" ]; then
+            echo "Skip deploy: CI commit is not current main HEAD (stale)."
+            exit 0
+          fi
           payload=$(printf '{"commitId":"%s"}' "$COMMIT_SHA")
           code=$(curl -sS -o /tmp/render-deploy.json -w "%{http_code}" \
             -X POST "https://api.render.com/v1/services/${SERVICE_ID}/deploys" \
@@ -57,7 +66,10 @@ jobs:
             -H "Content-Type: application/json" \
             -d "$payload")
           echo "HTTP ${code}"
-          cat /tmp/render-deploy.json
+          # Nie loguj pełnego body odpowiedzi (może zawierać metadane)
+          if [ -f /tmp/render-deploy.json ]; then
+            python3 -c "import json,sys; d=json.load(open('/tmp/render-deploy.json')); print('deploy id=', d.get('id') or d.get('deploy',{}).get('id') or 'ok')" 2>/dev/null || echo "deploy response received"
+          fi
           case "$code" in
             200|201|202) exit 0 ;;
             *) exit 1 ;;

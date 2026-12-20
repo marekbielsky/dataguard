@@ -7,6 +7,8 @@ import type {
 } from "@/features/catalog/contract";
 import { getCatalogStore } from "@/features/catalog/server/catalog-store";
 import { registerDataset } from "@/features/catalog/server/register-dataset";
+import { MAX_FILE_BYTES } from "@/features/inspection/contract";
+import { contentLengthExceeds } from "@/lib/read-limited-body";
 
 const STATUS: Partial<Record<CatalogErrorCode, number>> = {
   INVALID_INPUT: 400,
@@ -39,6 +41,9 @@ export async function GET() {
 
 /** POST /api/catalog/datasets — rejestracja zbioru lub nowej wersji. */
 export async function POST(request: Request) {
+  if (contentLengthExceeds(request, MAX_FILE_BYTES + 64 * 1024)) {
+    return reply({ ok: false, code: "FILE_TOO_LARGE" }, 201);
+  }
   let form: FormData;
   try {
     form = await request.formData();

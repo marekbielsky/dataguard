@@ -197,3 +197,43 @@ test("serwis (składany): CATALOG subject + mismatch + 404", async () => {
   );
   assert.equal(missing.code, "NOT_FOUND");
 });
+
+test("F07 — brak raportu inspekcji → NOT_FOUND inspectionId", async () => {
+  const { createAssessment } = await import("../server/create-assessment.ts");
+  const store = storeFactory();
+  const res = await createAssessment(
+    {
+      datasetVersionId: tele.datasetVersionId,
+      intendedUse: "cel",
+      assessedBy: "U-01",
+      answers: fullAnswers(),
+    },
+    {
+      store,
+      resolveSubject: async () => ({ ...tele, source: "CATALOG" }),
+      hasInspection: () => false,
+    },
+  );
+  assert.equal(res.ok, false);
+  assert.equal(res.code, "NOT_FOUND");
+  assert.equal(res.field, "inspectionId");
+});
+
+test("F07 — raport istnieje → OK", async () => {
+  const { createAssessment } = await import("../server/create-assessment.ts");
+  const store = storeFactory();
+  const res = await createAssessment(
+    {
+      datasetVersionId: tele.datasetVersionId,
+      intendedUse: "cel",
+      assessedBy: "U-01",
+      answers: fullAnswers(),
+    },
+    {
+      store,
+      resolveSubject: async () => ({ ...tele, source: "CATALOG" }),
+      hasInspection: (id) => id === tele.inspectionId,
+    },
+  );
+  assert.equal(res.ok, true);
+});

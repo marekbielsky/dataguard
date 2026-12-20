@@ -52,11 +52,12 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const buf = await request.arrayBuffer();
-  if (buf.byteLength > MAX_BODY_BYTES) return reply({ ok: false, code: "INPUT_TOO_LARGE" }, 201);
+  const { readBodyLimited } = await import("@/lib/read-limited-body");
+  const limited = await readBodyLimited(request, MAX_BODY_BYTES);
+  if (!limited.ok) return reply({ ok: false, code: "INPUT_TOO_LARGE" }, 201);
   let raw: unknown;
   try {
-    raw = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(buf));
+    raw = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(limited.bytes));
   } catch {
     return reply({ ok: false, code: "INVALID_INPUT", field: "body" }, 201);
   }

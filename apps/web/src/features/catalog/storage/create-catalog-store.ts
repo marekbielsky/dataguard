@@ -168,7 +168,12 @@ export function createCatalogStore({
         };
       } else {
         const datasetId = nextId();
-        if (datasets.has(datasetId) || versionsById.has(datasetId)) {
+        // datasetId i datasetVersionId muszą być rozłączne w przestrzeni ID
+        if (
+          datasetId === datasetVersionId ||
+          datasets.has(datasetId) ||
+          versionsById.has(datasetId)
+        ) {
           return { ok: false, code: "ID_COLLISION" };
         }
         versionNumber = 1;

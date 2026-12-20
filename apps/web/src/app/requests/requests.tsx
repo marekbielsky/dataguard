@@ -9,6 +9,7 @@ export default function RequestsPage() {
   const router = useRouter();
   const search = useSearchParams();
   const pre = search.get("datasetVersionId") ?? "";
+  const preAssessment = search.get("assessmentId") ?? "";
   const [actorId, setActorId] = useState("U-01");
   const [subjects, setSubjects] = useState<RequestSubject[]>([]);
   const [list, setList] = useState<UsageRequest[]>([]);
@@ -49,7 +50,8 @@ export default function RequestsPage() {
         return;
       }
       await reload();
-      router.push(`/requests/${body.request.requestId}`);
+      const q = preAssessment ? `?assessmentId=${encodeURIComponent(preAssessment)}` : "";
+      router.push(`/requests/${body.request.requestId}${q}`);
     } catch {
       setError("Błąd sieci");
     } finally {
@@ -62,7 +64,7 @@ export default function RequestsPage() {
     <main className="dg-frame" data-testid="request-list">
       <header className="dg-header">
         <h1>DataGuard | Wnioski</h1>
-        <code>T01–T03 · DEMO</code>
+        <code>T01–T03 · demo</code>
       </header>
       <nav className="dg-nav">
         <Link href="/">Start</Link>
@@ -74,8 +76,8 @@ export default function RequestsPage() {
         <Link href="/inspection">Inspekcja</Link>
       </nav>
       <div className="dg-note" role="note">
-        Tryb DEMO: wybór aktora to symulacja, nie logowanie. Brak auth/DB. Złożenie ≠ zatwierdzenie
-        wykorzystania danych.
+        Aplikacja demonstracyjna (RAM). Wybór aktora to symulacja, nie logowanie. Złożenie ≠
+        zatwierdzenie wykorzystania danych.
       </div>
       <div className="dg-workspace">
         <section className="dg-panel" data-testid="request-create">
@@ -154,7 +156,7 @@ export default function RequestsPage() {
         </section>
       </div>
       <footer className="dg-footer">
-        <span>DataGuard · Requests DEMO</span>
+        <span>DataGuard · Wnioski</span>
       </footer>
     </main>
   );

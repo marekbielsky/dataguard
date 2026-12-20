@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"/>
+<title>DataGuard · Sprint 3 · Integration R004</title>
+<style>
+body{font:16px/1.45 Arial,sans-serif;margin:16px;background:#fff;color:#111}
+.panel{border:2px solid #111;padding:12px;margin:12px 0}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #111;padding:6px 8px;text-align:left;vertical-align:top}th{background:#efefeb}
+.pass{font-weight:700}
+code,pre{font-family:ui-monospace,Menlo,monospace;font-size:13px}
+pre{border:1px solid #111;padding:10px;background:#fafafa;overflow:auto}
+</style>
+</head>
+<body>
+<h1>DataGuard · Sprint 3 · PR #16 — R004 (functional corrections F01–F07)</h1>
+
+<div class="panel">
+<h2>1. Checkout</h2>
+<table>
+<tr><th>Branch</th><td><code>sprint-3/integration</code></td></tr>
+<tr><th>PR</th><td><a href="https://github.com/marekbielsky/dataguard/pull/16">#16</a></td></tr>
+<tr><th>Parent</th><td><code>4a1379c</code> (R003)</td></tr>
+<tr><th>Zakres</th><td>F01–F07 KISS/YAGNI; bez F08–F09; bez merge/deploy</td></tr>
+</table>
+</div>
+
+<div class="panel">
+<h2>2. Korekty</h2>
+<ul>
+<li><strong>F01</strong> — UI wniosku: wybór assessment/inspection bez ręcznego UUID; linki katalog/inspekcja/ryzyko; usunięte „fikcyjne DEMO”; Playwright: catalog→risk→request SUBMITTED</li>
+<li><strong>F02</strong> — deploy tylko gdy CI SHA = HEAD main; bez pełnego body Render w logach</li>
+<li><strong>F03</strong> — <code>readBodyLimited</code> + Content-Length przed JSON/multipart</li>
+<li><strong>F04</strong> — catalog: <code>datasetId === datasetVersionId</code> → ID_COLLISION</li>
+<li><strong>F05</strong> — request store: unikalne eventId w history</li>
+<li><strong>F06</strong> — PATCH zawsze re-resolve subject; intendedUse+assessmentId w jednym PATCH OK</li>
+<li><strong>F07</strong> — createAssessment wymaga istniejącego inspectionId w magazynie</li>
+</ul>
+</div>
+
+<div class="panel">
+<h2>3. Bramki (exit 0)</h2>
+<table>
+<tr><th>Polecenie</th><th>Exit</th><th>Wynik</th></tr>
+<tr><td>format:check</td><td>0</td><td>PASS</td></tr>
+<tr><td>lint --max-warnings 0</td><td>0</td><td>PASS</td></tr>
+<tr><td>typecheck</td><td>0</td><td>PASS</td></tr>
+<tr><td>test:unit</td><td>0</td><td><strong>100 pass / 0 fail / 0 skip</strong></td></tr>
+<tr><td>test:http</td><td>0</td><td><strong>20 pass / 0 fail / 0 skip</strong></td></tr>
+<tr><td>build + test:e2e</td><td>0</td><td><strong>2 pass / 0 fail</strong> (Playwright Chromium)</td></tr>
+<tr><td>lint:actions</td><td>0</td><td>PASS</td></tr>
+</table>
+</div>
+
+<div class="panel">
+<h2>4. Deploy</h2>
+<p><strong>NIE WYKONANY</strong> (wymóg R004). Workflow zaktualizowany lokalnie/w PR.</p>
+</div>
+
+<div class="panel">
+<h2>5. Owner</h2>
+<ul>
+<li>Secret RENDER_API_KEY</li>
+<li>Branch protection: check <strong>CI</strong></li>
+<li>Po merge: CI → deploy tylko jeśli SHA = main HEAD</li>
+</ul>
+</div>
+</body>
+</html>

@@ -66,6 +66,15 @@ export type RequestStore = {
   list(filter?: { status?: "DRAFT" | "SUBMITTED"; datasetVersionId?: string }): UsageRequest[];
 };
 
+function hasUniqueEventIds(history: UsageRequest["history"]): boolean {
+  const seen = new Set<string>();
+  for (const e of history) {
+    if (seen.has(e.eventId)) return false;
+    seen.add(e.eventId);
+  }
+  return true;
+}
+
 export function createRequestStore({
   nextId,
   now,
@@ -80,6 +89,7 @@ export function createRequestStore({
       if (byId.size >= maxRequests) return { ok: false, code: "CAPACITY" };
       if (byId.has(request.requestId)) return { ok: false, code: "ID_COLLISION" };
       if (request.history.length > maxEvents) return { ok: false, code: "CAPACITY" };
+      if (!hasUniqueEventIds(request.history)) return { ok: false, code: "ID_COLLISION" };
       const stored = copyRequest(request);
       byId.set(stored.requestId, stored);
       order.push(stored.requestId);
@@ -97,6 +107,9 @@ export function createRequestStore({
       if (!result.ok) return result;
       if (result.next.history.length > maxEvents) {
         return { ok: false, code: "CAPACITY" };
+      }
+      if (!hasUniqueEventIds(result.next.history)) {
+        return { ok: false, code: "ID_COLLISION" };
       }
       const again = byId.get(requestId);
       if (!again || again.revision !== expectedRevision) {

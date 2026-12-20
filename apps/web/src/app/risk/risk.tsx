@@ -54,6 +54,7 @@ export default function RiskPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [okMsg, setOkMsg] = useState<string | null>(null);
+  const [lastAssessmentId, setLastAssessmentId] = useState<string | null>(null);
   const pending = useRef(false);
 
   const selected = subjects.find((s) => s.datasetVersionId === datasetVersionId) ?? null;
@@ -106,8 +107,10 @@ export default function RiskPage() {
         setError(formatError(body));
         return;
       }
-      setOkMsg(`Zapisano ocenę ${body.assessment.assessmentId}`);
+      const aid = body.assessment.assessmentId as string;
+      setLastAssessmentId(aid);
       await loadHistory(datasetVersionId);
+      setOkMsg("Zapisano ocenę. Możesz przejść do wniosku z tą oceną.");
     } catch {
       setError("Nie udało się zapisać oceny.");
     } finally {
@@ -127,24 +130,24 @@ export default function RiskPage() {
       </header>
       <nav className="dg-nav" aria-label="Nawigacja">
         <Link href="/">[NAV_01] Start</Link>
+        <Link href="/catalog">[NAV_03] Katalog</Link>
+        <Link href="/inspection">[NAV_02] Inspekcja</Link>
         <Link href="/risk" aria-current="page">
           [NAV_04] Ryzyko
         </Link>
-        <Link href="/inspection">[NAV_02] Inspekcja</Link>
-        <Link href="/catalog">[NAV_03] Katalog</Link>
+        <Link href="/requests">[NAV_05] Wnioski</Link>
       </nav>
 
       <div className="dg-note" role="note">
-        Tryb <strong>DEMO</strong>: syntetyczne wersje, brak auth i trwałości. Ankieta to przesiew
-        produktowy — nie interpretacja prawna AI Act/RODO i nie decyzja o wykorzystaniu danych.
-        Wynik zawsze wymaga przeglądu człowieka.
+        Aplikacja demonstracyjna (RAM). Ankieta to przesiew produktowy — nie interpretacja prawna AI
+        Act/RODO. Wynik zawsze wymaga przeglądu człowieka.
       </div>
 
       <div className="dg-workspace">
         <div className="dg-stack">
           <Panel label="SECTION_01 · Formularz oceny" id="risk-form">
             <form onSubmit={submit}>
-              <label htmlFor="subject">Wersja zbioru (DEMO)</label>
+              <label htmlFor="subject">Wersja zbioru (katalog)</label>
               <select
                 id="subject"
                 data-testid="risk-subject"
@@ -167,8 +170,16 @@ export default function RiskPage() {
                     UUID wersji: <code>{selected.datasetVersionId}</code>
                   </p>
                   <p>
-                    UUID zbioru: <code>{selected.datasetId}</code> · inspectionId (fikcyjna
-                    referencja DEMO): <code>{selected.inspectionId}</code>
+                    inspectionId: <code>{selected.inspectionId}</code>{" "}
+                    <Link href={`/inspection?id=${encodeURIComponent(selected.inspectionId)}`}>
+                      [NAV] Raport
+                    </Link>
+                    {" · "}
+                    <Link
+                      href={`/requests?datasetVersionId=${encodeURIComponent(selected.datasetVersionId)}`}
+                    >
+                      [NAV] Wniosek
+                    </Link>
                   </p>
                   <p>
                     personalDataStatus (deklaracja właściciela):{" "}
@@ -251,7 +262,22 @@ export default function RiskPage() {
                 {error}
               </p>
             ) : null}
-            {okMsg ? <p role="status">{okMsg}</p> : null}
+            {okMsg ? (
+              <p role="status" data-testid="risk-ok">
+                {okMsg}
+                {lastAssessmentId && datasetVersionId ? (
+                  <>
+                    {" "}
+                    <Link
+                      data-testid="risk-to-request"
+                      href={`/requests?datasetVersionId=${encodeURIComponent(datasetVersionId)}&assessmentId=${encodeURIComponent(lastAssessmentId)}`}
+                    >
+                      [NAV] Utwórz wniosek z tą oceną
+                    </Link>
+                  </>
+                ) : null}
+              </p>
+            ) : null}
           </Panel>
         </div>
 

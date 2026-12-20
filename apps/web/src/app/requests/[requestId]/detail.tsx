@@ -1,20 +1,26 @@
 "use client";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import type { UsageRequest } from "@/features/requests/contract";
+import type { RiskAssessment as RiskA } from "@/features/risk/contract";
 import "../requests.css";
 
 export default function RequestDetail({ requestId }: { requestId: string }) {
+  const search = useSearchParams();
+  const preAssessment = search.get("assessmentId") ?? "";
   const [req, setReq] = useState<UsageRequest | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [actorId, setActorId] = useState("U-01");
   const [busy, setBusy] = useState(false);
+  const [assessments, setAssessments] = useState<RiskA[]>([]);
   const [form, setForm] = useState({
     intendedUse: "",
     usageScope: "",
     justification: "",
     riskNotes: "",
     inspectionId: "",
+    assessmentId: preAssessment,
   });
 
   const load = useCallback(async () => {
@@ -27,16 +33,25 @@ export default function RequestDetail({ requestId }: { requestId: string }) {
       setReq(null);
       return;
     }
-    setReq(body.request);
-    setActorId(body.request.applicantId);
+    const r = body.request as UsageRequest;
+    setReq(r);
+    setActorId(r.applicantId);
     setForm({
-      intendedUse: body.request.fields.intendedUse,
-      usageScope: body.request.fields.usageScope,
-      justification: body.request.fields.justification,
-      riskNotes: body.request.fields.riskNotes,
-      inspectionId: body.request.fields.inspectionId ?? "",
+      intendedUse: r.fields.intendedUse,
+      usageScope: r.fields.usageScope,
+      justification: r.fields.justification,
+      riskNotes: r.fields.riskNotes,
+      inspectionId: r.fields.inspectionId ?? r.subject.inspectionId ?? "",
+      assessmentId: r.fields.assessmentId ?? preAssessment,
     });
-  }, [requestId]);
+
+    // lista ocen dla tej wersji (bez ręcznego UUID)
+    const ar = await fetch(
+      `/api/risk/assessments?datasetVersionId=${encodeURIComponent(r.subject.datasetVersionId)}`,
+      { cache: "no-store" },
+    ).then((x) => x.json());
+    if (ar.ok) setAssessments(ar.assessments as RiskA[]);
+  }, [requestId, preAssessment]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -49,13 +64,15 @@ export default function RequestDetail({ requestId }: { requestId: string }) {
     setBusy(true);
     setError(null);
     try {
+      const inspectionId = form.inspectionId.trim() === "" ? null : form.inspectionId.trim();
+      const assessmentId = form.assessmentId.trim() === "" ? null : form.assessmentId.trim();
       const changes: Record<string, unknown> = {
         intendedUse: form.intendedUse,
         usageScope: form.usageScope,
         justification: form.justification,
         riskNotes: form.riskNotes,
-        inspectionId: form.inspectionId.trim() === "" ? null : form.inspectionId.trim(),
-        assessmentId: null,
+        inspectionId,
+        assessmentId,
       };
       const res = await fetch(`/api/requests/${encodeURIComponent(requestId)}`, {
         method: "PATCH",
@@ -71,6 +88,11 @@ export default function RequestDetail({ requestId }: { requestId: string }) {
         return;
       }
       setReq(body.request);
+      setForm((f) => ({
+        ...f,
+        inspectionId: body.request.fields.inspectionId ?? "",
+        assessmentId: body.request.fields.assessmentId ?? "",
+      }));
     } finally {
       setBusy(false);
     }
@@ -101,15 +123,21 @@ export default function RequestDetail({ requestId }: { requestId: string }) {
   if (!req && !error) return <p role="status">Ładowanie…</p>;
 
   return (
-    <main className="dg-frame">
+    <main className="dg-frame" data-testid="request-detail">
       <header className="dg-header">
         <h1>Wniosek</h1>
         <code>{requestId}</code>
       </header>
       <nav className="dg-nav">
-        <Link href="/requests">Lista</Link>
         <Link href="/">Start</Link>
+        <Link href="/catalog">Katalog</Link>
+        <Link href="/inspection">Inspekcja</Link>
+        <Link href="/risk">Ryzyko</Link>
+        <Link href="/requests">Wnioski</Link>
       </nav>
+      <div className="dg-note" role="note">
+        Aplikacja demonstracyjna (RAM, aktorzy U-01/U-02). Złożenie wniosku ≠ zatwierdzenie.
+      </div>
       {error ? (
         <p className="dg-error" role="alert">
           {error}
@@ -125,21 +153,43 @@ export default function RequestDetail({ requestId }: { requestId: string }) {
               : null}
           </div>
           <section className="dg-panel">
-            <h2>Wersja</h2>
+            <h2>Wersja katalogu</h2>
             <p>
               {req.subject.name} v{req.subject.version}
-            </p>
-            <p>
-              datasetVersionId: <code>{req.subject.datasetVersionId}</code>
             </p>
             <p>
               owner {req.subject.ownerId} · steward {req.subject.stewardId} · PDO{" "}
               {req.subject.personalDataStatus}
             </p>
             <p>
-              inspectionId wersji: <code>{req.subject.inspectionId ?? "null"}</code> (DEMO: fikcyjna
-              referencja)
+              <Link
+                href={`/catalog/${encodeURIComponent(req.subject.datasetId)}`}
+                data-testid="link-catalog"
+              >
+                [NAV] Katalog
+              </Link>{" "}
+              {req.subject.inspectionId ? (
+                <Link
+                  href={`/inspection?id=${encodeURIComponent(req.subject.inspectionId)}`}
+                  data-testid="link-inspection"
+                >
+                  [NAV] Raport inspekcji
+                </Link>
+              ) : null}{" "}
+              <Link
+                href={`/risk?datasetVersionId=${encodeURIComponent(req.subject.datasetVersionId)}`}
+                data-testid="link-risk"
+              >
+                [NAV] Ocena ryzyka
+              </Link>
             </p>
+            {req.riskEvidence ? (
+              <p data-testid="request-risk-evidence">
+                Podpięta ocena: {req.riskEvidence.level} · {req.riskEvidence.assessmentId}
+              </p>
+            ) : (
+              <p data-testid="request-risk-empty">Brak podpiętej oceny ryzyka.</p>
+            )}
           </section>
           {req.status === "DRAFT" ? (
             <section className="dg-panel" data-testid="request-edit">
@@ -156,37 +206,65 @@ export default function RequestDetail({ requestId }: { requestId: string }) {
                 </select>
                 <label>intendedUse</label>
                 <textarea
+                  data-testid="field-intendedUse"
                   value={form.intendedUse}
                   disabled={busy}
                   onChange={(e) => setForm({ ...form, intendedUse: e.target.value })}
                 />
                 <label>usageScope</label>
                 <textarea
+                  data-testid="field-usageScope"
                   value={form.usageScope}
                   disabled={busy}
                   onChange={(e) => setForm({ ...form, usageScope: e.target.value })}
                 />
                 <label>justification</label>
                 <textarea
+                  data-testid="field-justification"
                   value={form.justification}
                   disabled={busy}
                   onChange={(e) => setForm({ ...form, justification: e.target.value })}
                 />
                 <label>riskNotes</label>
                 <textarea
+                  data-testid="field-riskNotes"
                   value={form.riskNotes}
                   disabled={busy}
                   onChange={(e) => setForm({ ...form, riskNotes: e.target.value })}
                 />
-                <label data-testid="request-attach-report">inspectionId (raport DEMO A/B)</label>
-                <input
+                <label data-testid="request-attach-report">Raport inspekcji</label>
+                <select
+                  data-testid="select-inspection"
                   value={form.inspectionId}
                   disabled={busy}
                   onChange={(e) => setForm({ ...form, inspectionId: e.target.value })}
-                  placeholder="UUID raportu lub puste"
-                />
-                <p>Ocena ryzyka (#13): dostępna po integracji — assessmentId w DEMO zawsze null.</p>
-                <button type="submit" disabled={busy}>
+                >
+                  <option value="">— brak —</option>
+                  {req.subject.inspectionId ? (
+                    <option value={req.subject.inspectionId}>
+                      Raport wersji ({req.subject.inspectionId.slice(0, 8)}…)
+                    </option>
+                  ) : null}
+                </select>
+                <label data-testid="request-attach-assessment">Ocena ryzyka</label>
+                <select
+                  data-testid="select-assessment"
+                  value={form.assessmentId}
+                  disabled={busy}
+                  onChange={(e) => setForm({ ...form, assessmentId: e.target.value })}
+                >
+                  <option value="">— brak —</option>
+                  {assessments.map((a) => (
+                    <option key={a.assessmentId} value={a.assessmentId}>
+                      {a.result.level} · {a.intendedUse.slice(0, 40)}
+                    </option>
+                  ))}
+                </select>
+                <p>
+                  Lista ocen pochodzi z katalogu dla tej wersji. Utwórz ocenę na stronie Ryzyko (ten
+                  sam intendedUse), potem wybierz ją tutaj.
+                </p>
+                <button type="submit" data-testid="request-save" disabled={busy}>
                   Zapisz (T02)
                 </button>
               </form>
@@ -208,7 +286,7 @@ export default function RequestDetail({ requestId }: { requestId: string }) {
               <p data-testid="request-review-roles">
                 Przewidywane role: {req.submission?.expectedReviewRoles.join(", ")}
               </p>
-              <p>
+              <p data-testid="request-submitted-risk">
                 Ocena ryzyka:{" "}
                 {req.submission?.riskEvidence
                   ? req.submission.riskEvidence.level

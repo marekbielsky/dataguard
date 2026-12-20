@@ -41,13 +41,14 @@ export async function GET(request: Request) {
 
 /** POST /api/risk/assessments */
 export async function POST(request: Request) {
-  const buf = await request.arrayBuffer();
-  if (buf.byteLength > MAX_BODY_BYTES) {
+  const { readBodyLimited } = await import("@/lib/read-limited-body");
+  const limited = await readBodyLimited(request, MAX_BODY_BYTES);
+  if (!limited.ok) {
     return json({ ok: false, code: "INPUT_TOO_LARGE" }, 201);
   }
   let raw: unknown;
   try {
-    const text = new TextDecoder("utf-8", { fatal: true }).decode(buf);
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(limited.bytes);
     raw = text.trim() === "" ? null : JSON.parse(text);
   } catch {
     return json({ ok: false, code: "INVALID_INPUT", field: "body" }, 201);

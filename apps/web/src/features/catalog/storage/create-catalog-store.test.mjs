@@ -179,3 +179,16 @@ test("strip pól spoza kontraktu na contacts/quality", () => {
     "total",
   ]);
 });
+
+test("F04 — datasetId === datasetVersionId → ID_COLLISION", () => {
+  let n = 0;
+  const store = createCatalogStore({
+    nextId: () => "same-id",
+    now: () => "2026-12-20T00:00:00.000Z",
+  });
+  const bad = store.saveVersion(baseInput());
+  assert.equal(bad.ok, false);
+  assert.equal(bad.code, "ID_COLLISION");
+  assert.equal(store.list().length, 0);
+  void n;
+});
