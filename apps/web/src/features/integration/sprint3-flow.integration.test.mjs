@@ -67,15 +67,36 @@ test("INTEGRATION S3: pełny flow magazynów + oracle fixture", async () => {
   assert.ok(inspection.report.analysis);
   const { profiles, contacts, iqr, similarity } = inspection.report.analysis;
   assert.ok(profiles.length >= 5);
-  assert.ok(contacts.some((c) => c.label === "EMAIL"));
-  assert.ok(contacts.some((c) => c.label === "PHONE"));
-  assert.ok(iqr.some((c) => c.column === "amount"));
-  const amountIqr = iqr.find((c) => c.column === "amount");
-  assert.ok(amountIqr.outlierRecords.length >= 1, "amount should flag 9999 outlier");
   assert.ok(Array.isArray(similarity));
-  // completeness / uniqueness present
-  assert.ok(inspection.report.completeness.denominator > 0);
-  assert.ok(inspection.report.uniqueness.numerator < inspection.report.uniqueness.denominator);
+  const amountIqr = iqr.find((c) => c.column === "amount");
+  assert.ok(amountIqr, "amount IQR required");
+
+  // --- CSV oracle (fixture sprint3.csv) ---
+  assert.equal(inspection.report.rowCount, 12);
+  assert.equal(inspection.report.completeness.numerator, 82); // 12*7 - 2 blanks (email row4, region row8)
+  assert.equal(inspection.report.completeness.denominator, 84);
+  assert.equal(inspection.report.uniqueness.numerator, 11); // ids 1..11 then duplicate 11
+  assert.equal(inspection.report.uniqueness.denominator, 12);
+  const email = contacts.find((c) => c.column === "email");
+  assert.ok(email);
+  assert.equal(email.label, "EMAIL");
+  assert.equal(email.total, 11); // non-empty emails
+  assert.equal(email.matched, 10); // invalid-email fails
+  const phone = contacts.find((c) => c.column === "phone");
+  assert.ok(phone);
+  assert.equal(phone.label, "PHONE");
+  assert.equal(phone.matched, 12);
+  assert.equal(phone.total, 12);
+  const amountProf = profiles.find((p) => p.column === "amount");
+  assert.ok(amountProf);
+  assert.equal(amountProf.format, "NUMBER");
+  assert.ok(
+    amountIqr.outlierRecords.includes(13),
+    `expected record 13 outlier, got ${amountIqr.outlierRecords}`,
+  );
+  const customerProf = profiles.find((p) => p.column === "customer");
+  assert.ok(customerProf);
+  assert.equal(customerProf.format, "TEXT");
   // no raw PII in stored analysis JSON
   const dump = JSON.stringify(inspection);
   assert.ok(!dump.includes("atlas1@example.org"));

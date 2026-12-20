@@ -13,6 +13,12 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
   ]),
+  {
+    // R003: zero errors + zero warnings in CI/local lint.
+    linterOptions: {
+      reportUnusedDisableDirectives: "error",
+    },
+  },
 ]);
 
 export default eslintConfig;

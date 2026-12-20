@@ -1,7 +1,7 @@
 name: Deploy Render
 
-# Tylko po udanym CI na main (push) — bez równoległego triggera push,
-# żeby uniknąć konkurencyjnych deployów przed zielonym CI.
+# Tylko po udanym CI na main (push). Brak triggera push — bez konkurencyjnych deployów.
+# Native Render autoDeploy wyłączony w render.yaml (autoDeploy: false).
 on:
   workflow_run:
     workflows: ["CI"]
@@ -24,30 +24,38 @@ jobs:
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_branch == 'main'
     steps:
-      - name: Trigger deploy for CI head commit
+      - name: Trigger deploy for CI-verified commit
         env:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
           SERVICE_ID: srv-dc172hmc6qcc73cp5esg
           COMMIT_SHA: ${{ github.event.workflow_run.head_sha }}
+          WORKFLOW_ID: ${{ github.event.workflow_run.id }}
         run: |
           set -euo pipefail
           if [ -z "${RENDER_API_KEY:-}" ]; then
             echo "Missing RENDER_API_KEY secret" >&2
-            echo "Owner: Settings → Secrets → Actions → RENDER_API_KEY (Render Dashboard → Account Settings → API Keys)" >&2
+            echo "Owner: GitHub → Settings → Secrets and variables → Actions → RENDER_API_KEY" >&2
+            echo "Source: Render Dashboard → Account Settings → API Keys" >&2
             exit 1
           fi
           if [ -z "${COMMIT_SHA:-}" ]; then
             echo "Missing COMMIT_SHA from workflow_run.head_sha" >&2
             exit 1
           fi
-          echo "Deploying commit ${COMMIT_SHA}"
-          # commitId pinuje deploy do SHA zweryfikowanego przez CI
+          # Tylko pełny SHA (40 hex) — chroni przed pustym/niepoprawnym identyfikatorem
+          if ! [[ "$COMMIT_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "COMMIT_SHA must be 40-char lowercase hex, got: ${COMMIT_SHA}" >&2
+            exit 1
+          fi
+          echo "CI workflow_run id=${WORKFLOW_ID}"
+          echo "Deploying verified commit ${COMMIT_SHA}"
+          payload=$(printf '{"commitId":"%s"}' "$COMMIT_SHA")
           code=$(curl -sS -o /tmp/render-deploy.json -w "%{http_code}" \
             -X POST "https://api.render.com/v1/services/${SERVICE_ID}/deploys" \
             -H "Authorization: Bearer ${RENDER_API_KEY}" \
             -H "Accept: application/json" \
             -H "Content-Type: application/json" \
-            -d "{\"commitId\":\"${COMMIT_SHA}\"}")
+            -d "$payload")
           echo "HTTP ${code}"
           cat /tmp/render-deploy.json
           case "$code" in

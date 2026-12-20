@@ -40,13 +40,13 @@ jobs:
       - name: Format check
         run: pnpm format:check
 
-      - name: Lint
+      - name: Lint (zero warnings)
         run: pnpm lint
 
       - name: Typecheck
         run: pnpm typecheck
 
-      - name: Unit tests
+      - name: Unit tests (no HTTP discovery)
         run: pnpm test:unit
 
       - name: Build
@@ -115,10 +115,20 @@ jobs:
           DATAGUARD_E2E_PORT: "3180"
           CI: "true"
 
-  # Jeden status do branch protection: require check name "CI"
+  workflows:
+    name: actionlint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: actionlint
+        run: bash scripts/run-actionlint.sh
+
+  # Branch protection: require status check name "CI"
   ci:
     name: CI
-    needs: [quality, http, e2e]
+    needs: [quality, http, e2e, workflows]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -128,6 +138,8 @@ jobs:
           echo "quality=${{ needs.quality.result }}"
           echo "http=${{ needs.http.result }}"
           echo "e2e=${{ needs.e2e.result }}"
+          echo "workflows=${{ needs.workflows.result }}"
           test "${{ needs.quality.result }}" = "success"
           test "${{ needs.http.result }}" = "success"
           test "${{ needs.e2e.result }}" = "success"
+          test "${{ needs.workflows.result }}" = "success"

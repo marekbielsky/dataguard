@@ -6,16 +6,17 @@
     "lint": "pnpm --filter @dataguard/web lint",
     "typecheck": "pnpm --filter @dataguard/web typecheck",
     "build": "pnpm --filter @dataguard/web build",
-    "test:unit": "node --experimental-strip-types --test 'apps/web/src/**/*.test.mjs'",
+    "test:unit": "node scripts/run-unit.mjs",
     "test": "pnpm test:unit",
     "test:e2e:http": "node scripts/run-s3-e2e-http.mjs",
     "test:ci": "pnpm test:unit && pnpm test:http",
     "check:quick": "pnpm lint && pnpm typecheck && pnpm test:unit && pnpm build",
-    "format": "prettier --write \"apps/web/src/**/*.{ts,tsx,mjs,css}\" \"tests/**/*.{ts,mjs}\" \"scripts/**/*.mjs\" package.json playwright.config.ts",
+    "format": "prettier --write \"apps/web/src/**/*.{ts,tsx,mjs,css}\" \"tests/**/*.{ts,mjs}\" \"scripts/**/*.mjs\" package.json playwright.config.ts .github/workflows/*.yml",
     "format:check": "prettier --check \"apps/web/src/**/*.{ts,tsx,mjs,css}\" \"tests/**/*.{ts,mjs}\" \"scripts/**/*.mjs\" package.json playwright.config.ts",
     "test:http": "node scripts/run-http.mjs",
     "test:e2e": "pnpm build && playwright test",
-    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:unit && pnpm test:http && pnpm build && pnpm test:e2e"
+    "lint:actions": "bash scripts/run-actionlint.sh",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:unit && pnpm test:http && pnpm build && pnpm test:e2e && pnpm lint:actions"
   },
   "engines": {
     "node": ">=20.9.0",

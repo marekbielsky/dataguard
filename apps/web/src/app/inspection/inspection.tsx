@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -234,11 +235,11 @@ export default function InspectionPage() {
   const bootstrappedRef = useRef(false);
 
   const id = manual ? manual.id : wantsDemo ? demo.id : urlInspectionId;
-  const state: ViewState = manual
-    ? manual.state
-    : wantsDemo
-      ? { status: "success", result: demo }
-      : { status: "idle" };
+  const state: ViewState = useMemo(() => {
+    if (manual) return manual.state;
+    if (wantsDemo) return { status: "success", result: demo };
+    return { status: "idle" };
+  }, [manual, wantsDemo]);
 
   function setId(next: string) {
     setManual((prev) => ({
@@ -318,16 +319,15 @@ export default function InspectionPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot bootstrap from URL
   }, [urlInspectionId]);
 
+  const successId = state.status === "success" ? state.result.id : null;
   useEffect(() => {
-    if (state.status !== "success") return;
-    const rid = state.result.id;
-    if (rid === demo.id) return;
+    if (!successId || successId === demo.id) return;
     const url = new URL(window.location.href);
-    if (url.searchParams.get("id") === rid) return;
-    url.searchParams.set("id", rid);
+    if (url.searchParams.get("id") === successId) return;
+    url.searchParams.set("id", successId);
     url.searchParams.delete("demo");
     window.history.replaceState(null, "", url.toString());
-  }, [state]);
+  }, [successId]);
   const busy = state.status === "loading";
   const result = state.status === "success" ? state.result : null;
   const labels = {
