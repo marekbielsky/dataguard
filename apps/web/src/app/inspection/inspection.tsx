@@ -16,6 +16,7 @@ import type {
   Metric,
   QualityIssue as Issue,
 } from "@/features/inspection/contract";
+import type { Format, Profile } from "@/features/inspection/analysis/profile";
 import "./inspection.css";
 
 type ViewState =
@@ -70,6 +71,35 @@ const formatter = new Intl.NumberFormat("pl-PL", {
   style: "percent",
   maximumFractionDigits: 1,
 });
+
+const formatLabels: Record<Format, string> = {
+  NUMBER: "NUMBER",
+  DATE: "DATE",
+  EMAIL: "EMAIL",
+  PHONE: "PHONE",
+  TEXT: "TEXT",
+  UNKNOWN: "UNKNOWN",
+};
+
+function formatNote(format: Format): string | null {
+  if (format === "TEXT") {
+    return "Brak dominującego formatu spośród NUMBER, DATE, EMAIL i PHONE.";
+  }
+  if (format === "UNKNOWN") {
+    return "Zbyt mała próba niepustych wartości (< 5) do ustalenia formatu.";
+  }
+  return null;
+}
+
+function matchCell(profile: Profile): string {
+  if (profile.format === "TEXT" || profile.format === "UNKNOWN") return "—";
+  return `${profile.matched}/${profile.total}`;
+}
+
+function exceptionCell(profile: Profile): string {
+  if (profile.exceptions.length === 0) return "—";
+  return profile.exceptions.map((n) => `Rekord ${n}`).join(", ");
+}
 
 function subscribeToUrl(onStoreChange: () => void) {
   window.addEventListener("popstate", onStoreChange);
@@ -424,12 +454,82 @@ export default function InspectionPage() {
                   <p>Brak zaleceń dla tego wyniku.</p>
                 )}
               </Panel>
+              {(() => {
+                const analysis = result.report.analysis;
+                const hasAnalysisField = Object.prototype.hasOwnProperty.call(
+                  result.report,
+                  "analysis",
+                );
+                if (!hasAnalysisField) {
+                  return (
+                    <Panel
+                      wide
+                      label="SECTION_07 · Profil kolumn"
+                      id="column-profiles"
+                    >
+                      <p data-testid="profiles-unavailable">
+                        Profil kolumn niedostępny dla tego raportu (starszy
+                        zapis lub dane demonstracyjne bez analysis).
+                      </p>
+                    </Panel>
+                  );
+                }
+                const profiles = analysis?.profiles ?? [];
+                return (
+                  <Panel
+                    wide
+                    label="SECTION_07 · Profil kolumn"
+                    id="column-profiles"
+                  >
+                    <p>
+                      Nagłówek to rekord 1. Numery wyjątków odnoszą się do
+                      niepustych rekordów danych (indeks wiersza + 2).
+                    </p>
+                    {profiles.length > 0 ? (
+                      <>
+                        <Table
+                          testId="profiles-table"
+                          columns={[
+                            "Kolumna",
+                            "Format",
+                            "Niepuste",
+                            "Dopasowania",
+                            "Wyjątki",
+                          ]}
+                          rows={profiles.map((profile) => [
+                            profile.column,
+                            formatLabels[profile.format],
+                            profile.total,
+                            matchCell(profile),
+                            exceptionCell(profile),
+                          ])}
+                        />
+                        {profiles.map((profile) => {
+                          const note = formatNote(profile.format);
+                          if (!note) return null;
+                          return (
+                            <p key={profile.column}>
+                              {profile.column}: {note} Obserwacje:{" "}
+                              {profile.total}.
+                            </p>
+                          );
+                        })}
+                      </>
+                    ) : (
+                      <p>
+                        Brak kolumn poza kluczem <code>id</code> do
+                        profilowania.
+                      </p>
+                    )}
+                  </Panel>
+                );
+              })()}
             </div>
           ) : null}
         </div>
       </div>
       <footer className="dg-footer">
-        <span>DataGuard · Sprint 2</span>
+        <span>DataGuard</span>
         <strong role="status" data-testid="ui-state">
           STATUS: {labels[state.status]}
         </strong>

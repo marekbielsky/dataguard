@@ -8,7 +8,15 @@
  * - Dane znikają po restarcie i nie są współdzielone między workerami.
  */
 
-import type { Inspection, InspectionDraft, Metric, QualityIssue } from '../contract'
+import type {
+  Inspection,
+  InspectionDraft,
+  Metric,
+  QualityAnalysis,
+  QualityIssue,
+  QualityReport,
+} from '../contract'
+import type { Profile } from '../analysis/profile'
 
 export type { Inspection, InspectionDraft }
 export type SaveResult =
@@ -34,24 +42,46 @@ const copyIssue = ({ code, column, records }: QualityIssue): QualityIssue => ({
   records: [...records],
 })
 
+const copyProfile = ({ column, format, matched, total, exceptions }: Profile): Profile => ({
+  column,
+  format,
+  matched,
+  total,
+  exceptions: [...exceptions],
+})
+
+/** Głęboka kopia analysis; brak pola w starszym raporcie nie tworzy pustego profilu. */
+const copyAnalysis = (analysis: QualityAnalysis | undefined): QualityAnalysis | undefined => {
+  if (analysis === undefined) return undefined
+  return {
+    profiles: analysis.profiles.map(copyProfile),
+  }
+}
+
 // Kopiowane są tylko pola z kontraktu, więc dodatkowe właściwości obiektu
 // wejściowego (np. surowe wiersze CSV) nie trafiają do pamięci.
 const copyInspection = (
   { filename, report, recommendations }: InspectionDraft,
   id: string,
   createdAt: string,
-): Inspection => ({
-  id,
-  createdAt,
-  filename,
-  report: {
+): Inspection => {
+  const nextReport: QualityReport = {
     rowCount: report.rowCount,
     completeness: copyMetric(report.completeness),
     uniqueness: copyMetric(report.uniqueness),
     issues: report.issues.map(copyIssue),
-  },
-  recommendations: recommendations.map((item) => ({ ...copyIssue(item), action: item.action })),
-})
+  }
+  const analysis = copyAnalysis(report.analysis)
+  if (analysis !== undefined) nextReport.analysis = analysis
+
+  return {
+    id,
+    createdAt,
+    filename,
+    report: nextReport,
+    recommendations: recommendations.map((item) => ({ ...copyIssue(item), action: item.action })),
+  }
+}
 
 export function createInspectionStore({ nextId, now }: StoreOptions): InspectionStore {
   // Map zachowuje kolejność wstawiania: pierwszy klucz to najstarszy zapis.
