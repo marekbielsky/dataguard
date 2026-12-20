@@ -1,11 +1,14 @@
 /**
- * DataGuard — Sprint 2, CHECK-57
+ * DataGuard — Sprint 2, CHECK-57 / Sprint 3, PR #14
  * Wspólny kontrakt modułu inspekcji CSV.
  *
  * Jedno źródło typów dla parsera (CHECK-59), oceny jakości (CHECK-60),
- * zaleceń (CHECK-61), magazynu (CHECK-62), tras API i UI.
+ * zaleceń (CHECK-61), magazynu (CHECK-62), profilowania kolumn (PR #14),
+ * tras API i UI.
  * Wcześniej każdy moduł deklarował te typy u siebie.
  */
+
+import type { Profile } from "./analysis/profile";
 
 /** Wynik parsowania CSV: przycięte nagłówki i surowe wiersze danych. */
 export type Dataset = {
@@ -20,11 +23,18 @@ export type QualityIssue = { code: IssueCode; column: string; records: number[] 
 
 export type Metric = { numerator: number; denominator: number; ratio: number | null };
 
+/** Opcjonalna sekcja analizy — obecna w nowych raportach po PR #14. */
+export type QualityAnalysis = {
+  profiles: Profile[];
+};
+
 export type QualityReport = {
   rowCount: number;
   completeness: Metric;
   uniqueness: Metric;
   issues: QualityIssue[];
+  /** Profil formatów kolumn; brak w starszych zapisach bez analysis. */
+  analysis?: QualityAnalysis;
 };
 
 export type Recommendation = QualityIssue & { action: string };
