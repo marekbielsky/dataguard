@@ -1,5 +1,5 @@
-import type { ResolveRiskSubject, RiskSubject } from "../contract";
-import { getCatalogStore } from "@/features/catalog/server/catalog-store";
+import type { ResolveRiskSubject, RiskSubject } from "../contract.ts";
+import { getCatalogStore } from "../../catalog/server/catalog-store.ts";
 
 export function listCatalogRiskSubjects(): RiskSubject[] {
   const store = getCatalogStore();

@@ -16,10 +16,9 @@ export default function AssessmentDetail({ assessmentId }: { assessmentId: strin
   const load = useCallback(async () => {
     setState({ status: "loading" });
     try {
-      const res = await fetch(
-        `/api/risk/assessments/${encodeURIComponent(assessmentId)}`,
-        { cache: "no-store" },
-      );
+      const res = await fetch(`/api/risk/assessments/${encodeURIComponent(assessmentId)}`, {
+        cache: "no-store",
+      });
       const body = await res.json();
       if (!body.ok) {
         setState({
@@ -60,8 +59,8 @@ export default function AssessmentDetail({ assessmentId }: { assessmentId: strin
       {state.status === "ok" ? (
         <>
           <div className="dg-note" role="note">
-            Źródło subject: <strong>{state.assessment.subject.source}</strong>. To nie jest
-            decyzja właściciela, certyfikat zgodności ani wynik AI.{" "}
+            Źródło subject: <strong>{state.assessment.subject.source}</strong>. To nie jest decyzja
+            właściciela, certyfikat zgodności ani wynik AI.{" "}
             <strong>Wymagany przegląd człowieka</strong>
             {state.assessment.result.requiresDpoReview
               ? "; według reguł projektu możliwa opinia IODO (PDO ≠ NO)."
@@ -118,9 +117,7 @@ export default function AssessmentDetail({ assessmentId }: { assessmentId: strin
                   </tr>
                   <tr>
                     <th scope="row">Czas</th>
-                    <td>
-                      {new Date(state.assessment.createdAt).toLocaleString("pl-PL")}
-                    </td>
+                    <td>{new Date(state.assessment.createdAt).toLocaleString("pl-PL")}</td>
                   </tr>
                 </tbody>
               </table>

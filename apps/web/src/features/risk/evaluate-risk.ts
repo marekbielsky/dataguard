@@ -5,7 +5,7 @@ import type {
   PersonalDataStatus,
   QuestionId,
   RiskResult,
-} from "./contract";
+} from "./contract.ts";
 
 const APPLICATION_QUESTION_IDS: readonly QuestionId[] = [
   "PROHIBITED_SIGNAL",
@@ -48,10 +48,7 @@ function readinessMessage(id: QuestionId, status: Finding["status"]): string {
  * Czysta funkcja regułowa v1.0 — bez I/O, daty, losowości.
  * Nie jest interpretacją prawną AI Act / RODO.
  */
-export function evaluateRisk(
-  answers: Answers,
-  personalDataStatus: PersonalDataStatus,
-): RiskResult {
+export function evaluateRisk(answers: Answers, personalDataStatus: PersonalDataStatus): RiskResult {
   const reasonCodes: string[] = [];
   let level: RiskResult["level"] = "LOW_SCREENING_RISK";
 
@@ -90,8 +87,7 @@ export function evaluateRisk(
       };
     }
     const a = answers[id];
-    const status =
-      a === "YES" ? "DECLARED_YES" : a === "NO" ? "GAP" : "UNKNOWN";
+    const status = a === "YES" ? "DECLARED_YES" : a === "NO" ? "GAP" : "UNKNOWN";
     return {
       questionId: id,
       status,

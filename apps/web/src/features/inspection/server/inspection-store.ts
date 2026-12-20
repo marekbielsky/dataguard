@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { createInspectionStore, type InspectionStore } from "../storage/create-inspection-store";
+import { createInspectionStore, type InspectionStore } from "../storage/create-inspection-store.ts";
 
 /**
  * CHECK-57: jedna instancja magazynu (CHECK-62) na proces Node.js,

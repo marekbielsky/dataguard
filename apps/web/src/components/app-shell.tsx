@@ -30,23 +30,17 @@ export function AppShell({
       </header>
       <nav className="dg-nav" aria-label="Nawigacja główna">
         {LINKS.map((l) => (
-          <Link
-            key={l.href}
-            href={l.href}
-            aria-current={current === l.href ? "page" : undefined}
-          >
+          <Link key={l.href} href={l.href} aria-current={current === l.href ? "page" : undefined}>
             {l.label}
           </Link>
         ))}
       </nav>
       <div className="dg-note" role="note">
-        Demo Sprint 3: dane syntetyczne, magazyn w RAM, aktorzy U-01/U-02 bez auth.
-        Złożenie wniosku ≠ zatwierdzenie. Brak LLM / pełnego RBAC.
+        Demo Sprint 3: dane syntetyczne, magazyn w RAM, aktorzy U-01/U-02 bez auth. Złożenie wniosku
+        ≠ zatwierdzenie. Brak LLM / pełnego RBAC.
       </div>
       {children}
-      <footer className="dg-footer">
-        {footer ?? <span>DataGuard · Sprint 3</span>}
-      </footer>
+      <footer className="dg-footer">{footer ?? <span>DataGuard · Sprint 3</span>}</footer>
     </main>
   );
 }

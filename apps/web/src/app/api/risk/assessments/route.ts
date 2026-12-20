@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 
-import type { RiskErrorCode, RiskListResponse, RiskAssessmentResponse } from "@/features/risk/contract";
+import type {
+  RiskErrorCode,
+  RiskListResponse,
+  RiskAssessmentResponse,
+} from "@/features/risk/contract";
 import { MAX_BODY_BYTES } from "@/features/risk/contract";
 import { createAssessment } from "@/features/risk/server/create-assessment";
 import { resolveCatalogRiskSubject } from "@/features/risk/server/catalog-adapters";

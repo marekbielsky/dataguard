@@ -12,8 +12,7 @@ const FIELD_KEYS = [
 
 const LIMITS = { intendedUse: 1000, text: 2000, actor: 120 } as const;
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export function isUuid(value: string): boolean {
   return UUID_RE.test(value);
@@ -65,7 +64,9 @@ export function parseExpectedRevision(raw: unknown): number | RequestError {
   return v;
 }
 
-export function parseCreateBody(raw: unknown):
+export function parseCreateBody(
+  raw: unknown,
+):
   | { actorId: string; fields: Partial<RequestFields> & { datasetVersionId: string } }
   | RequestError {
   if (!isPlainObject(raw)) return { ok: false, code: "INVALID_INPUT", field: "body" };
@@ -119,9 +120,9 @@ export function parseCreateBody(raw: unknown):
   return { actorId, fields };
 }
 
-export function parsePatchBody(raw: unknown):
-  | { actorId: string; expectedRevision: number; changes: Partial<RequestFields> }
-  | RequestError {
+export function parsePatchBody(
+  raw: unknown,
+): { actorId: string; expectedRevision: number; changes: Partial<RequestFields> } | RequestError {
   if (!isPlainObject(raw)) return { ok: false, code: "INVALID_INPUT", field: "body" };
   for (const k of Object.keys(raw)) {
     if (k !== "actorId" && k !== "expectedRevision" && k !== "changes") {
@@ -165,9 +166,9 @@ export function parsePatchBody(raw: unknown):
   return { actorId, expectedRevision, changes };
 }
 
-export function parseSubmitBody(raw: unknown):
-  | { actorId: string; expectedRevision: number }
-  | RequestError {
+export function parseSubmitBody(
+  raw: unknown,
+): { actorId: string; expectedRevision: number } | RequestError {
   if (!isPlainObject(raw)) return { ok: false, code: "INVALID_INPUT", field: "body" };
   for (const k of Object.keys(raw)) {
     if (k !== "actorId" && k !== "expectedRevision") {

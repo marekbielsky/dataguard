@@ -2,13 +2,13 @@
  * PR #15 / S3: rejestracja zbioru / nowej wersji.
  * Jedno parsowanie i analiza przez analyzeInspectionFile → zapis inspekcji + katalog.
  */
-import { MAX_FILE_BYTES } from "@/features/inspection/contract";
-import { analyzeInspectionFile } from "@/features/inspection/server/analyze-inspection";
-import { getInspectionStore } from "@/features/inspection/server/inspection-store";
+import { MAX_FILE_BYTES } from "../../inspection/contract.ts";
+import { analyzeInspectionFile } from "../../inspection/server/analyze-inspection.ts";
+import { getInspectionStore } from "../../inspection/server/inspection-store.ts";
 
-import type { CatalogError, CatalogRegisterResponse } from "../contract";
-import { getCatalogStore } from "./catalog-store";
-import { validateCatalogForm } from "./validate-metadata";
+import type { CatalogError, CatalogRegisterResponse } from "../contract.ts";
+import { getCatalogStore } from "./catalog-store.ts";
+import { validateCatalogForm } from "./validate-metadata.ts";
 
 function isCatalogError(value: unknown): value is CatalogError {
   return (

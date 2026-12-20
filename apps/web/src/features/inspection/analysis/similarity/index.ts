@@ -4,7 +4,7 @@
  * Wynik to kandydaci do ręcznego przeglądu: moduł nie łączy rekordów
  * i nie zwraca wartości tekstowych.
  */
-import type { Dataset } from '../../contract';
+import type { Dataset } from "../../contract.ts";
 
 export type SimilarPair = {
   /** Numer rekordu CSV (indeks wiersza + 2; rekord 1 = nagłówek). */
@@ -25,7 +25,7 @@ export type Pairs = {
   pairs: SimilarPair[];
 };
 
-const KEY_COLUMN = 'id';
+const KEY_COLUMN = "id";
 const MIN_LENGTH = 5;
 const MAX_LENGTH = 100;
 const MAX_COMPARISONS = 10000;
@@ -35,7 +35,7 @@ type Candidate = { left: number; right: number; distance: number; maxLen: number
 type Entry = { record: number; chars: string[] };
 
 function normalize(value: string): string {
-  return value.normalize('NFC').toLocaleLowerCase('pl-PL').trim().replace(/\s+/g, ' ');
+  return value.normalize("NFC").toLocaleLowerCase("pl-PL").trim().replace(/\s+/g, " ");
 }
 
 /** Levenshtein (koszt 1 za wstawienie, usunięcie, podmianę), dwa wiersze DP. */
@@ -73,7 +73,7 @@ function keepBest(best: Candidate[], candidate: Candidate): void {
 
 export function findSimilar(data: Dataset, column: string): Pairs {
   const index = data.headers.indexOf(column);
-  if (column === KEY_COLUMN || index === -1) throw new RangeError('INVALID_COLUMN');
+  if (column === KEY_COLUMN || index === -1) throw new RangeError("INVALID_COLUMN");
 
   let skippedLong = 0;
   const groups = new Map<string, Entry[]>();

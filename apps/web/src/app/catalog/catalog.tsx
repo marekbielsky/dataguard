@@ -113,9 +113,7 @@ export default function CatalogPage() {
         setFormError(formatError(body));
         return;
       }
-      setFormOk(
-        `Zapisano zbiór ${body.dataset.datasetId}, wersja ${body.version.version}.`,
-      );
+      setFormOk(`Zapisano zbiór ${body.dataset.datasetId}, wersja ${body.version.version}.`);
       event.currentTarget.reset();
       await loadList();
     } catch {
@@ -141,9 +139,9 @@ export default function CatalogPage() {
       </nav>
 
       <div className="dg-note" role="note">
-        Tryb demonstracyjny: dane syntetyczne, magazyn w RAM jednego procesu
-        Node, brak uwierzytelniania i egzekwowania ról. Przypisania owner/steward
-        oraz widoczność są deklaracjami, nie kontrolą dostępu.
+        Tryb demonstracyjny: dane syntetyczne, magazyn w RAM jednego procesu Node, brak
+        uwierzytelniania i egzekwowania ról. Przypisania owner/steward oraz widoczność są
+        deklaracjami, nie kontrolą dostępu.
       </div>
 
       <div className="dg-workspace">
@@ -162,8 +160,16 @@ export default function CatalogPage() {
                 disabled={busy}
               />
 
-              <label htmlFor="ownerId">Właściciel — ownerId, np. U-02 (wymagany dla nowego zbioru)</label>
-              <input id="ownerId" name="ownerId" maxLength={120} disabled={busy} placeholder="U-02" />
+              <label htmlFor="ownerId">
+                Właściciel — ownerId, np. U-02 (wymagany dla nowego zbioru)
+              </label>
+              <input
+                id="ownerId"
+                name="ownerId"
+                maxLength={120}
+                disabled={busy}
+                placeholder="U-02"
+              />
 
               <label htmlFor="stewardId">Steward — stewardId, np. U-03 (wymagany)</label>
               <input

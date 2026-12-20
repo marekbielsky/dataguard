@@ -1,8 +1,8 @@
 name: Deploy Render
 
+# Tylko po udanym CI na main (push) — bez równoległego triggera push,
+# żeby uniknąć konkurencyjnych deployów przed zielonym CI.
 on:
-  push:
-    branches: [main]
   workflow_run:
     workflows: ["CI"]
     types: [completed]
@@ -19,13 +19,12 @@ jobs:
   deploy:
     name: Trigger Render deploy
     runs-on: ubuntu-latest
-    # On push: wait for nothing if only docs; prefer after CI success via workflow_run
-    if: >
-      github.event_name == 'workflow_run' &&
+    if: >-
       github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push'
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main'
     steps:
-      - name: Trigger deploy for commit
+      - name: Trigger deploy for CI head commit
         env:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
           SERVICE_ID: srv-dc172hmc6qcc73cp5esg
@@ -34,15 +33,21 @@ jobs:
           set -euo pipefail
           if [ -z "${RENDER_API_KEY:-}" ]; then
             echo "Missing RENDER_API_KEY secret" >&2
+            echo "Owner: Settings → Secrets → Actions → RENDER_API_KEY (Render Dashboard → Account Settings → API Keys)" >&2
+            exit 1
+          fi
+          if [ -z "${COMMIT_SHA:-}" ]; then
+            echo "Missing COMMIT_SHA from workflow_run.head_sha" >&2
             exit 1
           fi
           echo "Deploying commit ${COMMIT_SHA}"
+          # commitId pinuje deploy do SHA zweryfikowanego przez CI
           code=$(curl -sS -o /tmp/render-deploy.json -w "%{http_code}" \
             -X POST "https://api.render.com/v1/services/${SERVICE_ID}/deploys" \
             -H "Authorization: Bearer ${RENDER_API_KEY}" \
             -H "Accept: application/json" \
             -H "Content-Type: application/json" \
-            -d "{}")
+            -d "{\"commitId\":\"${COMMIT_SHA}\"}")
           echo "HTTP ${code}"
           cat /tmp/render-deploy.json
           case "$code" in

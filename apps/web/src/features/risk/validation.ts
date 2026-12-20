@@ -1,9 +1,4 @@
-import type {
-  Answers,
-  CreateRiskAssessmentInput,
-  QuestionId,
-  RiskError,
-} from "./contract";
+import type { Answers, CreateRiskAssessmentInput, QuestionId, RiskError } from "./contract.ts";
 
 const ANSWER_VALUES = ["YES", "NO", "UNKNOWN"] as const;
 const LIMITS = { intendedUse: 1000, assessedBy: 120 } as const;
@@ -21,8 +16,7 @@ const ALL_QUESTION_IDS: readonly QuestionId[] = [
   "MINIMISATION",
 ];
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export function isUuid(value: string): boolean {
   return UUID_RE.test(value);
@@ -39,12 +33,7 @@ export function validateCreateInput(raw: unknown): ValidatedCreate | RiskError {
     return { ok: false, code: "INVALID_INPUT", field: "body" };
   }
 
-  const allowed = new Set([
-    "datasetVersionId",
-    "intendedUse",
-    "assessedBy",
-    "answers",
-  ]);
+  const allowed = new Set(["datasetVersionId", "intendedUse", "assessedBy", "answers"]);
   for (const key of Object.keys(raw)) {
     if (!allowed.has(key)) {
       return { ok: false, code: "INVALID_INPUT", field: key };

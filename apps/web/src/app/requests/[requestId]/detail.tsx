@@ -18,7 +18,9 @@ export default function RequestDetail({ requestId }: { requestId: string }) {
   });
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/requests/${encodeURIComponent(requestId)}`, { cache: "no-store" });
+    const res = await fetch(`/api/requests/${encodeURIComponent(requestId)}`, {
+      cache: "no-store",
+    });
     const body = await res.json();
     if (!body.ok) {
       setError(body.code === "NOT_FOUND" ? "Nie znaleziono wniosku." : body.code);
@@ -62,7 +64,9 @@ export default function RequestDetail({ requestId }: { requestId: string }) {
       });
       const body = await res.json();
       if (!body.ok) {
-        setError(`${body.code}${body.field ? ` (${body.field})` : ""} — odśwież przy REVISION_CONFLICT`);
+        setError(
+          `${body.code}${body.field ? ` (${body.field})` : ""} — odśwież przy REVISION_CONFLICT`,
+        );
         await load();
         return;
       }
@@ -106,44 +110,93 @@ export default function RequestDetail({ requestId }: { requestId: string }) {
         <Link href="/requests">Lista</Link>
         <Link href="/">Start</Link>
       </nav>
-      {error ? <p className="dg-error" role="alert">{error}</p> : null}
+      {error ? (
+        <p className="dg-error" role="alert">
+          {error}
+        </p>
+      ) : null}
       {req ? (
         <>
           <div className="dg-note" data-testid="request-status">
-            Status: <strong>{req.status}</strong> · rev {req.revision} · applicant {req.applicantId} · source {req.subject.source}
-            {req.status === "SUBMITTED" ? " · Złożony — oczekuje na ocenę człowieka (nie jest zatwierdzeniem)." : null}
+            Status: <strong>{req.status}</strong> · rev {req.revision} · applicant {req.applicantId}{" "}
+            · source {req.subject.source}
+            {req.status === "SUBMITTED"
+              ? " · Złożony — oczekuje na ocenę człowieka (nie jest zatwierdzeniem)."
+              : null}
           </div>
           <section className="dg-panel">
             <h2>Wersja</h2>
-            <p>{req.subject.name} v{req.subject.version}</p>
-            <p>datasetVersionId: <code>{req.subject.datasetVersionId}</code></p>
-            <p>owner {req.subject.ownerId} · steward {req.subject.stewardId} · PDO {req.subject.personalDataStatus}</p>
-            <p>inspectionId wersji: <code>{req.subject.inspectionId ?? "null"}</code> (DEMO: fikcyjna referencja)</p>
+            <p>
+              {req.subject.name} v{req.subject.version}
+            </p>
+            <p>
+              datasetVersionId: <code>{req.subject.datasetVersionId}</code>
+            </p>
+            <p>
+              owner {req.subject.ownerId} · steward {req.subject.stewardId} · PDO{" "}
+              {req.subject.personalDataStatus}
+            </p>
+            <p>
+              inspectionId wersji: <code>{req.subject.inspectionId ?? "null"}</code> (DEMO: fikcyjna
+              referencja)
+            </p>
           </section>
           {req.status === "DRAFT" ? (
             <section className="dg-panel" data-testid="request-edit">
               <h2>Edycja DRAFT</h2>
               <form onSubmit={patch}>
                 <label>Aktor</label>
-                <select value={actorId} disabled={busy} onChange={(e) => setActorId(e.target.value)}>
+                <select
+                  value={actorId}
+                  disabled={busy}
+                  onChange={(e) => setActorId(e.target.value)}
+                >
                   <option value="U-01">U-01</option>
                   <option value="U-02">U-02</option>
                 </select>
                 <label>intendedUse</label>
-                <textarea value={form.intendedUse} disabled={busy} onChange={(e) => setForm({ ...form, intendedUse: e.target.value })} />
+                <textarea
+                  value={form.intendedUse}
+                  disabled={busy}
+                  onChange={(e) => setForm({ ...form, intendedUse: e.target.value })}
+                />
                 <label>usageScope</label>
-                <textarea value={form.usageScope} disabled={busy} onChange={(e) => setForm({ ...form, usageScope: e.target.value })} />
+                <textarea
+                  value={form.usageScope}
+                  disabled={busy}
+                  onChange={(e) => setForm({ ...form, usageScope: e.target.value })}
+                />
                 <label>justification</label>
-                <textarea value={form.justification} disabled={busy} onChange={(e) => setForm({ ...form, justification: e.target.value })} />
+                <textarea
+                  value={form.justification}
+                  disabled={busy}
+                  onChange={(e) => setForm({ ...form, justification: e.target.value })}
+                />
                 <label>riskNotes</label>
-                <textarea value={form.riskNotes} disabled={busy} onChange={(e) => setForm({ ...form, riskNotes: e.target.value })} />
+                <textarea
+                  value={form.riskNotes}
+                  disabled={busy}
+                  onChange={(e) => setForm({ ...form, riskNotes: e.target.value })}
+                />
                 <label data-testid="request-attach-report">inspectionId (raport DEMO A/B)</label>
-                <input value={form.inspectionId} disabled={busy} onChange={(e) => setForm({ ...form, inspectionId: e.target.value })} placeholder="UUID raportu lub puste" />
+                <input
+                  value={form.inspectionId}
+                  disabled={busy}
+                  onChange={(e) => setForm({ ...form, inspectionId: e.target.value })}
+                  placeholder="UUID raportu lub puste"
+                />
                 <p>Ocena ryzyka (#13): dostępna po integracji — assessmentId w DEMO zawsze null.</p>
-                <button type="submit" disabled={busy}>Zapisz (T02)</button>
+                <button type="submit" disabled={busy}>
+                  Zapisz (T02)
+                </button>
               </form>
               <p>
-                <button type="button" data-testid="request-submit" disabled={busy} onClick={() => void submit()}>
+                <button
+                  type="button"
+                  data-testid="request-submit"
+                  disabled={busy}
+                  onClick={() => void submit()}
+                >
                   Złóż wniosek (T03)
                 </button>
               </p>
@@ -167,7 +220,14 @@ export default function RequestDetail({ requestId }: { requestId: string }) {
             <h2>Historia</h2>
             <div className="dg-table">
               <table>
-                <thead><tr><th>Rev</th><th>Akcja</th><th>Czas</th><th>Opis</th></tr></thead>
+                <thead>
+                  <tr>
+                    <th>Rev</th>
+                    <th>Akcja</th>
+                    <th>Czas</th>
+                    <th>Opis</th>
+                  </tr>
+                </thead>
                 <tbody>
                   {req.history.map((h) => (
                     <tr key={h.eventId}>

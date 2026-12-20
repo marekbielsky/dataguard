@@ -65,9 +65,7 @@ export default function RiskPage() {
   }, []);
 
   const loadHistory = useCallback(async (versionId: string) => {
-    const q = versionId
-      ? `?datasetVersionId=${encodeURIComponent(versionId)}`
-      : "";
+    const q = versionId ? `?datasetVersionId=${encodeURIComponent(versionId)}` : "";
     const res = await fetch(`/api/risk/assessments${q}`, { cache: "no-store" });
     const body = await res.json();
     if (body.ok) setHistory(body.assessments);
@@ -129,15 +127,17 @@ export default function RiskPage() {
       </header>
       <nav className="dg-nav" aria-label="Nawigacja">
         <Link href="/">[NAV_01] Start</Link>
-        <Link href="/risk" aria-current="page">[NAV_04] Ryzyko</Link>
+        <Link href="/risk" aria-current="page">
+          [NAV_04] Ryzyko
+        </Link>
         <Link href="/inspection">[NAV_02] Inspekcja</Link>
         <Link href="/catalog">[NAV_03] Katalog</Link>
       </nav>
 
       <div className="dg-note" role="note">
-        Tryb <strong>DEMO</strong>: syntetyczne wersje, brak auth i trwałości.
-        Ankieta to przesiew produktowy — nie interpretacja prawna AI Act/RODO
-        i nie decyzja o wykorzystaniu danych. Wynik zawsze wymaga przeglądu człowieka.
+        Tryb <strong>DEMO</strong>: syntetyczne wersje, brak auth i trwałości. Ankieta to przesiew
+        produktowy — nie interpretacja prawna AI Act/RODO i nie decyzja o wykorzystaniu danych.
+        Wynik zawsze wymaga przeglądu człowieka.
       </div>
 
       <div className="dg-workspace">
@@ -167,8 +167,8 @@ export default function RiskPage() {
                     UUID wersji: <code>{selected.datasetVersionId}</code>
                   </p>
                   <p>
-                    UUID zbioru: <code>{selected.datasetId}</code> · inspectionId
-                    (fikcyjna referencja DEMO): <code>{selected.inspectionId}</code>
+                    UUID zbioru: <code>{selected.datasetId}</code> · inspectionId (fikcyjna
+                    referencja DEMO): <code>{selected.inspectionId}</code>
                   </p>
                   <p>
                     personalDataStatus (deklaracja właściciela):{" "}
@@ -220,8 +220,8 @@ export default function RiskPage() {
 
               <h3>Gotowość dokumentacyjna (deklaracje)</h3>
               <p>
-                LEGAL_BASIS i MINIMISATION są NOT_APPLICABLE w wyniku, gdy
-                personalDataStatus wersji = NO (deklaracja właściciela, nie ocena prawna).
+                LEGAL_BASIS i MINIMISATION są NOT_APPLICABLE w wyniku, gdy personalDataStatus wersji
+                = NO (deklaracja właściciela, nie ocena prawna).
               </p>
               {readyQs.map((q) => (
                 <fieldset key={q.id} className="dg-q" data-testid={`risk-question-${q.id}`}>
@@ -277,9 +277,7 @@ export default function RiskPage() {
                         <td>{a.intendedUse}</td>
                         <td>{RISK_LEVEL_LABELS[a.result.level] ?? a.result.level}</td>
                         <td>
-                          <Link href={`/risk/${encodeURIComponent(a.assessmentId)}`}>
-                            Otwórz
-                          </Link>
+                          <Link href={`/risk/${encodeURIComponent(a.assessmentId)}`}>Otwórz</Link>
                         </td>
                       </tr>
                     ))}

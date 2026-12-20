@@ -72,18 +72,13 @@ export type CsvErrorCode = "EMPTY_FILE" | "INVALID_HEADER" | "BAD_CSV" | "ROW_WI
 
 /** Błędy warstwy HTTP i zapisu. */
 export type ApiErrorCode =
-  | "INVALID_INPUT"
-  | "FILE_TOO_LARGE"
-  | "INVALID_ENCODING"
-  | "NOT_FOUND"
-  | "ID_COLLISION";
+  "INVALID_INPUT" | "FILE_TOO_LARGE" | "INVALID_ENCODING" | "NOT_FOUND" | "ID_COLLISION";
 
 export type InspectionErrorCode = CsvErrorCode | ApiErrorCode;
 
 /** Odpowiedź `POST /api/inspections` i `GET /api/inspections/{id}`. */
 export type InspectionApiResponse =
-  | { ok: true; inspection: Inspection }
-  | { ok: false; code: InspectionErrorCode; record?: number };
+  { ok: true; inspection: Inspection } | { ok: false; code: InspectionErrorCode; record?: number };
 
 /** Kolumna klucza używana przy ocenie unikalności. */
 export const KEY_COLUMN = "id";

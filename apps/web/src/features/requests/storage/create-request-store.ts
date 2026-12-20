@@ -60,17 +60,10 @@ export type RequestStore = {
     mutator: (
       current: UsageRequest,
       ctx: { nextId: () => string; now: () => string },
-    ) =>
-      | { ok: true; next: UsageRequest }
-      | { ok: false; code: string; field?: string },
-  ):
-    | { ok: true; request: UsageRequest }
-    | { ok: false; code: string; field?: string };
+    ) => { ok: true; next: UsageRequest } | { ok: false; code: string; field?: string },
+  ): { ok: true; request: UsageRequest } | { ok: false; code: string; field?: string };
   get(requestId: string): UsageRequest | null;
-  list(filter?: {
-    status?: "DRAFT" | "SUBMITTED";
-    datasetVersionId?: string;
-  }): UsageRequest[];
+  list(filter?: { status?: "DRAFT" | "SUBMITTED"; datasetVersionId?: string }): UsageRequest[];
 };
 
 export function createRequestStore({
@@ -125,10 +118,7 @@ export function createRequestStore({
         const r = byId.get(id);
         if (!r) continue;
         if (filter?.status && r.status !== filter.status) continue;
-        if (
-          filter?.datasetVersionId &&
-          r.fields.datasetVersionId !== filter.datasetVersionId
-        ) {
+        if (filter?.datasetVersionId && r.fields.datasetVersionId !== filter.datasetVersionId) {
           continue;
         }
         out.push(copyRequest(r));

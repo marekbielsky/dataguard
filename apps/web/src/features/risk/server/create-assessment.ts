@@ -3,11 +3,11 @@ import type {
   ResolveRiskSubject,
   RiskAssessmentResponse,
   RiskError,
-} from "../contract";
-import { QUESTIONNAIRE_VERSION } from "../contract";
-import { evaluateRisk } from "../evaluate-risk";
-import { validateCreateInput } from "../validation";
-import type { RiskStore } from "../storage/create-risk-store";
+} from "../contract.ts";
+import { QUESTIONNAIRE_VERSION } from "../contract.ts";
+import { evaluateRisk } from "../evaluate-risk.ts";
+import { validateCreateInput } from "../validation.ts";
+import type { RiskStore } from "../storage/create-risk-store.ts";
 
 export type CreateAssessmentDeps = {
   store: RiskStore;

@@ -8,9 +8,9 @@ export default function Home() {
       <section className="dg-panel" aria-labelledby="home-intro">
         <h2 id="home-intro">Platforma oceny danych dla AI/analityki</h2>
         <p>
-          Ścieżka Sprint 3: katalog i wersja → raport inspekcji → ocena ryzyka →
-          wniosek z dowodami → historia. Moduły poniżej korzystają ze wspólnych
-          magazynów w procesie Node (stan znika po restarcie).
+          Ścieżka Sprint 3: katalog i wersja → raport inspekcji → ocena ryzyka → wniosek z dowodami
+          → historia. Moduły poniżej korzystają ze wspólnych magazynów w procesie Node (stan znika
+          po restarcie).
         </p>
       </section>
       <section className="dg-panel" aria-labelledby="home-modules">

@@ -3,10 +3,10 @@ import type {
   RequestRiskEvidence,
   RequestSubject,
   ResolveActor,
-} from "../contract";
-import { getCatalogStore } from "@/features/catalog/server/catalog-store";
-import { getInspectionStore } from "@/features/inspection/server/inspection-store";
-import { getRiskStore } from "@/features/risk/server/risk-store";
+} from "../contract.ts";
+import { getCatalogStore } from "../../catalog/server/catalog-store.ts";
+import { getInspectionStore } from "../../inspection/server/inspection-store.ts";
+import { getRiskStore } from "../../risk/server/risk-store.ts";
 
 const DEMO_ACTORS = new Set(["U-01", "U-02"]);
 

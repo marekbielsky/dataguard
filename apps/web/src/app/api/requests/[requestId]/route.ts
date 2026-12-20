@@ -28,15 +28,15 @@ const STATUS: Partial<Record<RequestErrorCode, number>> = {
   INTERNAL_ERROR: 500,
 };
 
-function reply(body: Record<string, unknown> & { ok: boolean; code?: RequestErrorCode }, okStatus: number) {
-  const status = body.ok ? okStatus : STATUS[body.code as RequestErrorCode] ?? 400;
+function reply(
+  body: Record<string, unknown> & { ok: boolean; code?: RequestErrorCode },
+  okStatus: number,
+) {
+  const status = body.ok ? okStatus : (STATUS[body.code as RequestErrorCode] ?? 400);
   return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
 
-export async function GET(
-  _req: Request,
-  { params }: { params: Promise<{ requestId: string }> },
-) {
+export async function GET(_req: Request, { params }: { params: Promise<{ requestId: string }> }) {
   const { requestId } = await params;
   const request = getRequestStore().get(requestId);
   if (!request) return reply({ ok: false, code: "NOT_FOUND", field: "requestId" }, 200);

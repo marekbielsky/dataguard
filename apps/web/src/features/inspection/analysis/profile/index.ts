@@ -9,7 +9,7 @@
  *
  * Numer rekordu = indeks wiersza + 2 (rekord 1 to nagłówek).
  */
-import type { Dataset } from "../../contract";
+import type { Dataset } from "../../contract.ts";
 
 export type Format = "NUMBER" | "DATE" | "EMAIL" | "PHONE" | "TEXT" | "UNKNOWN";
 

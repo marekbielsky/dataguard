@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { createLivePorts, resolveDemoActor } from "./live-ports";
-import { getRequestStore } from "./request-store";
-import type { RequestServiceDeps } from "./service";
+import { createLivePorts, resolveDemoActor } from "./live-ports.ts";
+import { getRequestStore } from "./request-store.ts";
+import type { RequestServiceDeps } from "./service.ts";
 
 /** Composition root produkcyjny S3: realne porty katalogu/inspekcji/risk. */
 export function getRequestDeps(): RequestServiceDeps {

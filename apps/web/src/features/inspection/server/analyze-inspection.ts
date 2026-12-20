@@ -10,15 +10,15 @@ import {
   type IqrColumnResult,
   type QualityAnalysis,
   type QualityReport,
-} from "../contract";
-import { profileColumns, type Format } from "../analysis/profile";
-import { classifyContacts } from "../analysis/contacts";
-import { calculateIqr } from "../analysis/iqr/calculate-iqr";
-import { findSimilar, type Pairs } from "../analysis/similarity";
-import { parseCsv } from "../import/parse-csv";
-import { assessQuality } from "../quality/assess-quality";
-import { buildRecommendations } from "../recommendations/build-recommendations";
-import { getInspectionStore } from "./inspection-store";
+} from "../contract.ts";
+import { profileColumns, type Format } from "../analysis/profile/index.ts";
+import { classifyContacts } from "../analysis/contacts/index.ts";
+import { calculateIqr } from "../analysis/iqr/calculate-iqr.ts";
+import { findSimilar, type Pairs } from "../analysis/similarity/index.ts";
+import { parseCsv } from "../import/parse-csv.ts";
+import { assessQuality } from "../quality/assess-quality.ts";
+import { buildRecommendations } from "../recommendations/build-recommendations.ts";
+import { getInspectionStore } from "./inspection-store.ts";
 
 const NUMBER_RE = /^-?[0-9]+(?:\.[0-9]+)?$/;
 const MAX_SIMILARITY_COLUMNS = 3;
@@ -28,7 +28,10 @@ function isFiniteNumberCell(raw: string): boolean {
   return NUMBER_RE.test(value) && Number.isFinite(Number(value));
 }
 
-function buildIqr(data: Dataset, profiles: { column: string; format: Format }[]): IqrColumnResult[] {
+function buildIqr(
+  data: Dataset,
+  profiles: { column: string; format: Format }[],
+): IqrColumnResult[] {
   const out: IqrColumnResult[] = [];
   for (const profile of profiles) {
     if (profile.format !== "NUMBER") continue;
@@ -112,8 +115,7 @@ export type AnalyzedInspection = {
 };
 
 export type AnalyzeFileResult =
-  | { ok: true; analyzed: AnalyzedInspection }
-  | { ok: false; code: string; record?: number };
+  { ok: true; analyzed: AnalyzedInspection } | { ok: false; code: string; record?: number };
 
 /** Dekoduj + parse + analizy. Bez zapisu do magazynu. */
 export async function analyzeInspectionFile(file: File): Promise<AnalyzeFileResult> {

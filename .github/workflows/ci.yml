@@ -15,42 +15,7 @@ concurrency:
 
 jobs:
   quality:
-    name: Lint, typecheck, unit, build
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 12.21.0
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Lint
-        run: pnpm lint
-
-      - name: Typecheck
-        run: pnpm typecheck
-
-      - name: Unit tests
-        run: pnpm test:unit
-
-      - name: Build
-        run: pnpm build
-
-  e2e-http:
-    name: E2E HTTP (katalog → risk → wnioski)
+    name: Lint, format, typecheck, unit, build
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -72,23 +37,97 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: E2E HTTP
-        run: pnpm test:e2e:http
-        env:
-          # stały port w CI; skrypt sam buduje, startuje Next i zabija proces
-          DATAGUARD_E2E_PORT: "3160"
+      - name: Format check
+        run: pnpm format:check
 
-  # Jeden status do branch protection: Settings → Branches → Require status checks → "CI"
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit tests
+        run: pnpm test:unit
+
+      - name: Build
+        run: pnpm build
+
+  http:
+    name: HTTP suite (4 modules + flow)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.21.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: HTTP tests
+        run: pnpm test:http
+        env:
+          DATAGUARD_E2E_PORT: "3170"
+
+  e2e:
+    name: Playwright E2E (Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.21.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        run: pnpm exec playwright install chromium --with-deps
+
+      - name: Build
+        run: pnpm build
+
+      - name: Playwright
+        run: pnpm exec playwright test
+        env:
+          DATAGUARD_E2E_PORT: "3180"
+          CI: "true"
+
+  # Jeden status do branch protection: require check name "CI"
   ci:
     name: CI
-    needs: [quality, e2e-http]
+    needs: [quality, http, e2e]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Require quality + e2e-http
+      - name: Require all gates
         run: |
           set -euo pipefail
           echo "quality=${{ needs.quality.result }}"
-          echo "e2e-http=${{ needs.e2e-http.result }}"
+          echo "http=${{ needs.http.result }}"
+          echo "e2e=${{ needs.e2e.result }}"
           test "${{ needs.quality.result }}" = "success"
-          test "${{ needs.e2e-http.result }}" = "success"
+          test "${{ needs.http.result }}" = "success"
+          test "${{ needs.e2e.result }}" = "success"

@@ -2,8 +2,8 @@
  * DataGuard — Sprint 3, PR #15
  * Publiczny kontrakt katalogu zbiorów i wersji.
  */
-import type { Metric } from "@/features/inspection/contract";
-import type { Contact } from "@/features/inspection/analysis/contacts";
+import type { Metric } from "../inspection/contract";
+import type { Contact } from "../inspection/analysis/contacts";
 
 export type { Metric, Contact };
 
@@ -65,16 +65,12 @@ export type CatalogListResponse =
   | CatalogError;
 
 export type CatalogDatasetResponse =
-  | { ok: true; dataset: CatalogDataset; versions: CatalogVersion[] }
-  | CatalogError;
+  { ok: true; dataset: CatalogDataset; versions: CatalogVersion[] } | CatalogError;
 
-export type CatalogVersionResponse =
-  | { ok: true; version: CatalogVersion }
-  | CatalogError;
+export type CatalogVersionResponse = { ok: true; version: CatalogVersion } | CatalogError;
 
 export type CatalogRegisterResponse =
-  | { ok: true; dataset: CatalogDataset; version: CatalogVersion }
-  | CatalogError;
+  { ok: true; dataset: CatalogDataset; version: CatalogVersion } | CatalogError;
 
 /** Limity długości pól deklaratywnych. */
 export const LIMITS = {
@@ -84,8 +80,4 @@ export const LIMITS = {
 } as const;
 
 export const VISIBILITY_VALUES: readonly DatasetVisibility[] = ["RESTRICTED", "CATALOG"];
-export const PERSONAL_DATA_VALUES: readonly PersonalDataStatus[] = [
-  "UNDETERMINED",
-  "YES",
-  "NO",
-];
+export const PERSONAL_DATA_VALUES: readonly PersonalDataStatus[] = ["UNDETERMINED", "YES", "NO"];

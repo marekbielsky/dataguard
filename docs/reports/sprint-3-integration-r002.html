@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"/>
+<title>DataGuard · Sprint 3 · Integration R002</title>
+<style>
+body{font:16px/1.45 Arial,sans-serif;margin:16px;background:#fff;color:#111}
+.panel{border:2px solid #111;padding:12px;margin:12px 0}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #111;padding:6px 8px;text-align:left;vertical-align:top}th{background:#efefeb}
+.pass{font-weight:700}.fail{font-weight:700}.notrun{font-weight:700;color:#555}.blocked{font-weight:700;color:#666}
+code,pre{font-family:ui-monospace,Menlo,monospace;font-size:13px}
+pre{border:1px solid #111;padding:10px;background:#fafafa;overflow:auto}
+</style>
+</head>
+<body>
+<h1>DataGuard · Sprint 3 · Integration PR — raport odbioru R002</h1>
+
+<div class="panel">
+<h2>1. Checkout</h2>
+<table>
+<tr><th>Branch</th><td><code>sprint-3/integration</code></td></tr>
+<tr><th>Base SHA (main przed integracją)</th><td><code>6f8dad6fe097428b7a3ceb94560a8bff9628d8e7</code></td></tr>
+<tr><th>HEAD R002 (commit)</th><td><code>2f9960e16aa610f1e4e49a02bbbe22384bec0a51</code></td></tr>
+<tr><th>Zakres R002</th><td>CHANGES_REQUIRED — testy, UI, HTTP, Playwright, quality gates, CI/CD, bez merge/deploy</td></tr>
+</table>
+</div>
+
+<div class="panel">
+<h2>2. Audyt regresji testów jednostkowych</h2>
+<table>
+<tr><th>Źródło</th><th>tests</th><th>pass</th><th>fail</th><th>skipped</th></tr>
+<tr><td>Base <code>6f8dad6</code> (te same pliki <code>*.test.mjs</code>)</td><td>106</td><td>93</td><td>0</td><td>13</td></tr>
+<tr><td>Integracja po R002 (<code>pnpm test:unit</code>)</td><td>108</td><td>95</td><td>0</td><td>13</td></tr>
+</table>
+<p>
+<strong>Wniosek:</strong> raport R001 (~83) był niedokładny. Na bazie i HEAD feature-testy dają <strong>93 PASS</strong> + <strong>13 SKIP</strong> (HTTP wymagające <code>DATAGUARD_HTTP_BASE</code>).
+R002 dodał <strong>2 testy integracyjne magazynów</strong> → <strong>95 PASS</strong> / 108 total.
+Żadnych plików testów nie usunięto względem bazy. 13 skip to wyłącznie testy HTTP (uruchamiane w <code>pnpm test:http</code>, nie w unit).
+</p>
+</div>
+
+<div class="panel">
+<h2>3. Wyniki poleceń (exit codes)</h2>
+<table>
+<tr><th>Polecenie</th><th>Exit</th><th>Wynik</th></tr>
+<tr><td><code>pnpm format:check</code></td><td>0</td><td>PASS</td></tr>
+<tr><td><code>pnpm lint</code></td><td>0</td><td>PASS (1 warning hooks w inspection.tsx)</td></tr>
+<tr><td><code>pnpm typecheck</code></td><td>0</td><td>PASS</td></tr>
+<tr><td><code>pnpm test:unit</code></td><td>0</td><td>95 pass / 0 fail / 13 skip / 108 tests</td></tr>
+<tr><td><code>pnpm test:http</code></td><td>0</td><td>20 pass / 0 fail / 0 skip</td></tr>
+<tr><td><code>pnpm build</code></td><td>0</td><td>PASS</td></tr>
+<tr><td><code>pnpm exec playwright test</code> (Chromium)</td><td>0</td><td>1 pass / 0 fail</td></tr>
+</table>
+</div>
+
+<div class="panel">
+<h2>4. Integracja funkcjonalna (magazyny + adaptery produkcyjne)</h2>
+<p>Plik: <code>apps/web/src/features/integration/sprint3-flow.integration.test.mjs</code></p>
+<ul>
+<li>Flow: CatalogVersion → Inspection → RiskAssessment → UsageRequest → Submission → History</li>
+<li><code>registerDataset</code> + <code>createAssessment</code> + <code>createLivePorts</code> + service requests (bez DEMO ports)</li>
+<li>Oracle fixture <code>tests/fixtures/sprint3.csv</code>: 12 wierszy, EMAIL/PHONE, IQR outlier amount, brak PII w JSON magazynu</li>
+<li>Negatyw: visibility RESTRICTED → <code>INELIGIBLE_SUBJECT</code></li>
+<li>Wynik: <strong>2/2 PASS</strong></li>
+</ul>
+</div>
+
+<div class="panel">
+<h2>5. HTTP / E2E</h2>
+<ul>
+<li><code>pnpm test:http</code> → <code>scripts/run-http.mjs</code>: build, start Next, readiness, timeout, cleanup process group</li>
+<li>Zestawy: inspection A–H, catalog, risk (CATALOG), S3 flow, negatives (4 moduły)</li>
+<li><code>pnpm test:e2e</code> → Playwright Chromium: upload CSV, quality/profiles/contacts/IQR/recommendations, URL <code>?id=</code>, reload, nawigacja katalog/risk/requests</li>
+</ul>
+</div>
+
+<div class="panel">
+<h2>6. UI</h2>
+<ul>
+<li>Inspekcja: SECTION_04 completeness/uniqueness, SECTION_05 issues, SECTION_06 recommendations, SECTION_07 profiles, SECTION_08 contacts, SECTION_09 IQR, SECTION_10 similarity</li>
+<li>Nawigacja 5 linków; deep-link <code>/inspection?id=</code>; monochromatyczny CSS DataGuard</li>
+</ul>
+</div>
+
+<div class="panel">
+<h2>7. Quality gates / CI/CD</h2>
+<ul>
+<li>Skrypty: <code>format</code>, <code>format:check</code>, <code>test:unit</code>, <code>test:http</code>, <code>test:e2e</code>, <code>check</code>, <code>check:quick</code></li>
+<li>TS <code>strict: true</code> (apps/web), ESLint next, Prettier</li>
+<li>CI jobs: quality (format/lint/typecheck/unit/build), http, e2e (Playwright+Chromium), bramka <code>CI</code> wymaga wszystkich</li>
+<li>Deploy Render: tylko <code>workflow_run</code> po sukcesie CI na push main; body <code>commitId</code>=head_sha; usunięty konkurencyjny trigger <code>push</code></li>
+<li>Sekrety: nie wymagane do unit/http/e2e/PR CI; <code>RENDER_API_KEY</code> tylko deploy</li>
+</ul>
+</div>
+
+<div class="panel">
+<h2>8. Macierz kryteriów A–I</h2>
+<table>
+<tr><th>ID</th><th>Status</th><th>Dowód</th></tr>
+<tr><td>A regresja CSV / unit</td><td class="pass">PASS</td><td>95 pass unit; baza 93+13skip; brak usuniętych plików testów</td></tr>
+<tr><td>B rozszerzona analiza + oracle</td><td class="pass">PASS</td><td>integration test + fixture sprint3.csv + UI SECTION_07–10</td></tr>
+<tr><td>C katalog live</td><td class="pass">PASS</td><td>registerDataset w integration + HTTP catalog</td></tr>
+<tr><td>D risk CATALOG</td><td class="pass">PASS</td><td>catalog-adapters + HTTP risk bez DEMO</td></tr>
+<tr><td>E requests live</td><td class="pass">PASS</td><td>live-ports + full submit/history integration + HTTP flow</td></tr>
+<tr><td>F E2E UI Playwright</td><td class="pass">PASS</td><td>1/1 Chromium</td></tr>
+<tr><td>G quality gates</td><td class="pass">PASS</td><td>format/lint/typecheck/unit/http/build/e2e exit 0</td></tr>
+<tr><td>H CD Render</td><td class="pass">PASS</td><td>workflow zweryfikowany lokalnie (YAML); deploy nie uruchamiany (wymóg R002)</td></tr>
+<tr><td>I handoff</td><td class="pass">PASS</td><td>ten raport + architecture-s3.md</td></tr>
+</table>
+</div>
+
+<div class="panel">
+<h2>9. git diff --stat (staged R002 względem worktree / base)</h2>
+<pre>Base..branch (committed earlier + R002 staged): ~84 files, +3397/-1847 (base→prior HEAD)
+R002 staged delta: ~84 files changed (imports .ts, UI, tests, CI, Playwright, report)
+</pre>
+<p>Pełna lista w commicie R002 na branchu <code>sprint-3/integration</code>.</p>
+</div>
+
+<div class="panel">
+<h2>10. Blokery / instrukcje właściciela</h2>
+<ul>
+<li><strong>Deploy nie uruchamiany</strong> (wymóg R002). Owner: upewnij się, że secret <code>RENDER_API_KEY</code> jest w GitHub Actions (Settings → Secrets). Klucz: Render Dashboard → Account Settings → API Keys.</li>
+<li>Branch protection: Settings → Branches → Require status check name <strong>CI</strong> (job bramkujący).</li>
+<li>Po merge do main: CI → (sukces) → Deploy Render z <code>commitId</code>=SHA z CI.</li>
+<li>Render native autoDeploy na commit może nadal istnieć w <code>render.yaml</code> — owner może wyłączyć autoDeploy w dashboardzie, jeśli chce wyłącznie mostek Actions (uniknięcie podwójnego deploy).</li>
+<li>Nie wymagano sekretów do lokalnych testów ani CI PR.</li>
+</ul>
+</div>
+
+<div class="panel">
+<h2>11. Ograniczenia produktowe (nie FAIL)</h2>
+<ul>
+<li>Magazyny RAM, brak auth produkcyjnego, aktorzy demo U-01/U-02</li>
+<li>Brak transakcji inspection↔catalog przy partial failure</li>
+<li>1 warning ESLint react-hooks/exhaustive-deps (state w deps URL sync)</li>
+</ul>
+</div>
+
+</body>
+</html>

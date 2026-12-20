@@ -1,10 +1,4 @@
-import type {
-  Answers,
-  QuestionId,
-  RiskAssessment,
-  RiskResult,
-  RiskSubject,
-} from "../contract";
+import type { Answers, QuestionId, RiskAssessment, RiskResult, RiskSubject } from "../contract.ts";
 
 const MAX_ASSESSMENTS = 200;
 
@@ -28,9 +22,9 @@ export type RiskStoreOptions = {
 };
 
 export type RiskStore = {
-  save(assessment: Omit<RiskAssessment, "assessmentId" | "createdAt">):
-    | { ok: true; assessment: RiskAssessment }
-    | { ok: false; code: "CAPACITY" | "ID_COLLISION" };
+  save(
+    assessment: Omit<RiskAssessment, "assessmentId" | "createdAt">,
+  ): { ok: true; assessment: RiskAssessment } | { ok: false; code: "CAPACITY" | "ID_COLLISION" };
   get(assessmentId: string): RiskAssessment | null;
   list(datasetVersionId?: string): RiskAssessment[];
 };
