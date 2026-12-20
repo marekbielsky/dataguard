@@ -108,8 +108,10 @@ export default function DatasetDetailPage({ datasetId }: { datasetId: string }) 
     pending.current = true;
     setBusy(true);
     setFormError(null);
+    // currentTarget po await bywa null — zachowaj referencję formularza
+    const formEl = event.currentTarget;
     try {
-      const form = new FormData(event.currentTarget);
+      const form = new FormData(formEl);
       form.set("datasetId", datasetId);
       const res = await fetch("/api/catalog/datasets", {
         method: "POST",
@@ -121,8 +123,16 @@ export default function DatasetDetailPage({ datasetId }: { datasetId: string }) 
         setFormError(formatError(body));
         return;
       }
-      event.currentTarget.reset();
-      await load();
+      formEl.reset();
+      try {
+        await load();
+      } catch {
+        // wersja zapisana — błąd odświeżenia nie jest błędem zapisu
+        setState({
+          status: "error",
+          message: "Zapisano wersję, ale nie udało się odświeżyć widoku.",
+        });
+      }
     } catch {
       setFormError("Nie udało się dodać wersji.");
     } finally {
