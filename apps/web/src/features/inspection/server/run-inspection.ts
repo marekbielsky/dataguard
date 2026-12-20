@@ -1,14 +1,19 @@
-import { KEY_COLUMN, MAX_FILE_BYTES, type InspectionApiResponse } from "../contract";
+import { KEY_COLUMN, MAX_FILE_BYTES, type InspectionApiResponse, type QualityReport } from "../contract";
+import { profileColumns } from "../analysis/profile";
 import { parseCsv } from "../import/parse-csv";
 import { assessQuality } from "../quality/assess-quality";
 import { buildRecommendations } from "../recommendations/build-recommendations";
 import { getInspectionStore } from "./inspection-store";
 
 /**
- * CHECK-57: pełny przepływ inspekcji jednego pliku CSV.
+ * CHECK-57 / PR #14: pełny przepływ inspekcji jednego pliku CSV.
  *
  * plik → UTF-8 → parseCsv (CHECK-59) → assessQuality (CHECK-60)
- *      → buildRecommendations (CHECK-61) → store.save (CHECK-62)
+ *      → profileColumns (PR #14) → buildRecommendations (CHECK-61)
+ *      → store.save (CHECK-62)
+ *
+ * Błąd wejścia kończy obsługę przed profilowaniem i zapisem.
+ * Profil nie zmienia issues ani recommendations.
  */
 export async function runInspection(file: File): Promise<InspectionApiResponse> {
   if (file.size > MAX_FILE_BYTES) {
@@ -36,7 +41,12 @@ export async function runInspection(file: File): Promise<InspectionApiResponse> 
       : { ok: false, code: parsed.code, record: parsed.record };
   }
 
-  const report = assessQuality(parsed.dataset, KEY_COLUMN);
+  const quality = assessQuality(parsed.dataset, KEY_COLUMN);
+  const profiles = profileColumns(parsed.dataset);
+  const report: QualityReport = {
+    ...quality,
+    analysis: { profiles },
+  };
   const recommendations = buildRecommendations(report.issues);
 
   const saved = getInspectionStore().save({
