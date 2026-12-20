@@ -7,9 +7,9 @@ import type {
   CatalogVersion,
   DatasetVisibility,
   PersonalDataStatus,
-} from "../contract";
-import type { Contact } from "@/features/inspection/analysis/contacts";
-import type { Metric } from "@/features/inspection/contract";
+} from "../contract.ts";
+import type { Contact } from "../../inspection/analysis/contacts/index.ts";
+import type { Metric } from "../../inspection/contract.ts";
 
 export type CatalogStoreOptions = {
   nextId: () => string;
@@ -39,7 +39,11 @@ export type NewVersionInput = {
 
 export type SaveVersionResult =
   | { ok: true; dataset: CatalogDataset; version: CatalogVersion }
-  | { ok: false; code: "NOT_FOUND" | "ID_COLLISION" | "CAPACITY" | "INVALID_INPUT"; field?: string };
+  | {
+      ok: false;
+      code: "NOT_FOUND" | "ID_COLLISION" | "CAPACITY" | "INVALID_INPUT";
+      field?: string;
+    };
 
 export type CatalogStore = {
   list(): { dataset: CatalogDataset; latestVersion: CatalogVersion }[];
@@ -54,14 +58,7 @@ const copyMetric = ({ numerator, denominator, ratio }: Metric): Metric => ({
   ratio,
 });
 
-const copyContact = ({
-  column,
-  label,
-  matched,
-  total,
-  headerMatch,
-  score,
-}: Contact): Contact => ({
+const copyContact = ({ column, label, matched, total, headerMatch, score }: Contact): Contact => ({
   column,
   label,
   matched,
@@ -171,7 +168,12 @@ export function createCatalogStore({
         };
       } else {
         const datasetId = nextId();
-        if (datasets.has(datasetId) || versionsById.has(datasetId)) {
+        // datasetId i datasetVersionId muszą być rozłączne w przestrzeni ID
+        if (
+          datasetId === datasetVersionId ||
+          datasets.has(datasetId) ||
+          versionsById.has(datasetId)
+        ) {
           return { ok: false, code: "ID_COLLISION" };
         }
         versionNumber = 1;

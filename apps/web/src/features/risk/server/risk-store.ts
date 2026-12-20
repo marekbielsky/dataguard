@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { createRiskStore, type RiskStore } from "../storage/create-risk-store";
+import { createRiskStore, type RiskStore } from "../storage/create-risk-store.ts";
 
 const globalForStore = globalThis as typeof globalThis & {
   __dataguardRiskStore?: RiskStore;

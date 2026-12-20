@@ -8,7 +8,7 @@ Projekt akademicki (monorepo). W bieżącym zakresie uruchomiony jest wyłączni
 
 - Aplikacja frontendowa Next.js (`apps/web`) ze stroną informacyjną
 - monorepo pnpm workspaces
-- CI (lint, typecheck, build) w GitHub Actions
+- CI w GitHub Actions: lint, typecheck, unit, build, E2E HTTP (PR + `main`)
 
 Pozostałe elementy docelowego stosu (NestJS, PostgreSQL, Redis/BullMQ, Python/Polars, OpenAI, LDAP, pełny zestaw testów) są **planowane** i nie są jeszcze wdrożone.
 
@@ -58,6 +58,9 @@ Uruchamiane z katalogu głównego repozytorium:
 | `pnpm lint` | ESLint |
 | `pnpm typecheck` | kontrola TypeScript (`tsc --noEmit`) |
 | `pnpm build` | produkcyjny build frontendu |
+| `pnpm test:unit` | testy jednostkowe (`node:test`) |
+| `pnpm test:e2e:http` | E2E HTTP (build → start → flow S3 → stop) |
+| `pnpm test:ci` | unit + E2E HTTP (jak w CI) |
 
 ## Struktura repozytorium
 
@@ -68,7 +71,7 @@ Uruchamiane z katalogu głównego repozytorium:
   docs/
     architecture.md      # opis architektury i stanu wdrożenia
   .github/workflows/
-    ci.yml               # lint, typecheck, build
+    ci.yml               # lint, typecheck, unit, build, E2E HTTP
   package.json
   pnpm-workspace.yaml
   pnpm-lock.yaml
@@ -94,7 +97,7 @@ Hosting: **Render** (darmowy Web Service, bez płatnych dodatków).
 - Gałąź produkcyjna: `main` (automatyczne wdrożenie po push)
 - Adres publiczny HTTPS: [https://dataguard-web.onrender.com](https://dataguard-web.onrender.com)
 
-CI (GitHub Actions) sprawdza kod (lint, typecheck, build). Po udanym CI na `main` workflow **Deploy Render** wywołuje wdrożenie usługi Render przez API (mostek CD — natywny webhook GitHub App nie był dostępny dla tego repo).
+CI (GitHub Actions) na PR i na `main`: lint, typecheck, **testy unit**, build oraz **E2E HTTP**. Po udanym CI na `main` workflow **Deploy Render** wywołuje wdrożenie usługi Render przez API (mostek CD — natywny webhook GitHub App nie był dostępny dla tego repo).
 
 Adres dashboardu: https://dashboard.render.com/web/srv-dc172hmc6qcc73cp5esg
 

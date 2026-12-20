@@ -1,8 +1,8 @@
 name: Deploy Render
 
+# Tylko po udanym CI na main (push). Brak triggera push — bez konkurencyjnych deployów.
+# Native Render autoDeploy wyłączony w render.yaml (autoDeploy: false).
 on:
-  push:
-    branches: [main]
   workflow_run:
     workflows: ["CI"]
     types: [completed]
@@ -19,32 +19,57 @@ jobs:
   deploy:
     name: Trigger Render deploy
     runs-on: ubuntu-latest
-    # On push: wait for nothing if only docs; prefer after CI success via workflow_run
-    if: >
-      github.event_name == 'workflow_run' &&
+    if: >-
       github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push'
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main'
     steps:
-      - name: Trigger deploy for commit
+      - name: Checkout main for HEAD check
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Deploy only if CI SHA is still main HEAD
         env:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
           SERVICE_ID: srv-dc172hmc6qcc73cp5esg
           COMMIT_SHA: ${{ github.event.workflow_run.head_sha }}
+          WORKFLOW_ID: ${{ github.event.workflow_run.id }}
         run: |
           set -euo pipefail
           if [ -z "${RENDER_API_KEY:-}" ]; then
             echo "Missing RENDER_API_KEY secret" >&2
+            echo "Owner: GitHub → Settings → Secrets → Actions → RENDER_API_KEY" >&2
             exit 1
           fi
-          echo "Deploying commit ${COMMIT_SHA}"
+          if [ -z "${COMMIT_SHA:-}" ]; then
+            echo "Missing COMMIT_SHA" >&2
+            exit 1
+          fi
+          if ! [[ "$COMMIT_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "COMMIT_SHA must be 40-char hex" >&2
+            exit 1
+          fi
+          MAIN_HEAD=$(git rev-parse HEAD)
+          echo "CI workflow=${WORKFLOW_ID} sha=${COMMIT_SHA}"
+          echo "main HEAD=${MAIN_HEAD}"
+          if [ "$COMMIT_SHA" != "$MAIN_HEAD" ]; then
+            echo "Skip deploy: CI commit is not current main HEAD (stale)."
+            exit 0
+          fi
+          payload=$(printf '{"commitId":"%s"}' "$COMMIT_SHA")
           code=$(curl -sS -o /tmp/render-deploy.json -w "%{http_code}" \
             -X POST "https://api.render.com/v1/services/${SERVICE_ID}/deploys" \
             -H "Authorization: Bearer ${RENDER_API_KEY}" \
             -H "Accept: application/json" \
             -H "Content-Type: application/json" \
-            -d "{}")
+            -d "$payload")
           echo "HTTP ${code}"
-          cat /tmp/render-deploy.json
+          # Nie loguj pełnego body odpowiedzi (może zawierać metadane)
+          if [ -f /tmp/render-deploy.json ]; then
+            python3 -c "import json,sys; d=json.load(open('/tmp/render-deploy.json')); print('deploy id=', d.get('id') or d.get('deploy',{}).get('id') or 'ok')" 2>/dev/null || echo "deploy response received"
+          fi
           case "$code" in
             200|201|202) exit 0 ;;
             *) exit 1 ;;

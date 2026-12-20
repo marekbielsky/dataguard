@@ -7,7 +7,7 @@
  * To siła reguły, a nie prawdopodobieństwo. Wynik zawiera tylko liczniki i nazwę kolumny,
  * nigdy adresów ani numerów. Nie mutuje wejścia, nie wykonuje I/O.
  */
-import type { Dataset } from "../../contract";
+import type { Dataset } from "../../contract.ts";
 
 export type ContactLabel = "EMAIL" | "PHONE" | "UNKNOWN";
 

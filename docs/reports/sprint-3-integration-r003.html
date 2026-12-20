@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"/>
+<title>DataGuard · Sprint 3 · Integration R003</title>
+<style>
+body{font:16px/1.45 Arial,sans-serif;margin:16px;background:#fff;color:#111}
+.panel{border:2px solid #111;padding:12px;margin:12px 0}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #111;padding:6px 8px;text-align:left;vertical-align:top}th{background:#efefeb}
+.pass{font-weight:700}.fail{font-weight:700}.notrun{font-weight:700;color:#555}.blocked{font-weight:700}
+code,pre{font-family:ui-monospace,Menlo,monospace;font-size:13px}
+pre{border:1px solid #111;padding:10px;background:#fafafa;overflow:auto}
+</style>
+</head>
+<body>
+<h1>DataGuard · Sprint 3 · PR #16 — raport odbioru R003 (final)</h1>
+
+<div class="panel">
+<h2>1. Checkout</h2>
+<table>
+<tr><th>Repo</th><td><code>marekbielsky/dataguard</code></td></tr>
+<tr><th>Branch</th><td><code>sprint-3/integration</code></td></tr>
+<tr><th>PR</th><td><a href="https://github.com/marekbielsky/dataguard/pull/16">#16</a> (open)</td></tr>
+<tr><th>Base SHA (main pre-integration)</th><td><code>6f8dad6fe097428b7a3ceb94560a8bff9628d8e7</code></td></tr>
+<tr><th>Parent R002</th><td><code>cb8db786f765a5548f5ea4cd23d857ffa7a1ac8d</code></td></tr>
+<tr><th>Zakres</th><td>R003 finalize — zero-warning lint, unit/HTTP split, CSV oracle, Playwright, actionlint, Render autoDeploy off, SHA pin</td></tr>
+</table>
+</div>
+
+<div class="panel">
+<h2>2. Wyniki bramek (pnpm check i składowe)</h2>
+<table>
+<tr><th>Polecenie</th><th>Exit</th><th>Wynik</th></tr>
+<tr><td><code>pnpm format:check</code></td><td>0</td><td>PASS</td></tr>
+<tr><td><code>pnpm lint</code> (<code>--max-warnings 0</code>)</td><td>0</td><td>PASS — 0 errors, 0 warnings</td></tr>
+<tr><td><code>pnpm typecheck</code></td><td>0</td><td>PASS</td></tr>
+<tr><td><code>pnpm test:unit</code></td><td>0</td><td><strong>95 pass / 0 fail / 0 skip</strong> (11 plików; bez http-*.test.mjs)</td></tr>
+<tr><td><code>pnpm test:http</code></td><td>0</td><td><strong>20 pass / 0 fail / 0 skip</strong></td></tr>
+<tr><td><code>pnpm build</code></td><td>0</td><td>PASS (Next 16.4.6)</td></tr>
+<tr><td><code>pnpm test:e2e</code> / Playwright Chromium</td><td>0</td><td><strong>2 pass / 0 fail</strong></td></tr>
+<tr><td><code>pnpm lint:actions</code> / actionlint 1.7.7</td><td>0</td><td>PASS</td></tr>
+</table>
+<p><code>pnpm check</code> = format + lint + typecheck + unit + http + build + e2e + actionlint — wszystkie składowe exit 0.</p>
+</div>
+
+<div class="panel">
+<h2>3. Rozdzielenie discovery testów</h2>
+<ul>
+<li><code>scripts/run-unit.mjs</code> — tylko <code>apps/web/src/**/*.test.mjs</code> z wyłączeniem <code>http-*.test.mjs</code></li>
+<li><code>pnpm test:http</code> — <code>scripts/run-http.mjs</code>: build → start Next → HTTP A–H / catalog / risk / S3 flow / negatives → cleanup</li>
+<li>Unit: <strong>0 skipped</strong> (HTTP nie jest już „skip” w unit)</li>
+</ul>
+</div>
+
+<div class="panel">
+<h2>4. CSV oracle (fixture <code>tests/fixtures/sprint3.csv</code>)</h2>
+<table>
+<tr><th>Metryka</th><th>Oczekiwane</th></tr>
+<tr><td>rowCount</td><td>12</td></tr>
+<tr><td>completeness</td><td>82 / 84</td></tr>
+<tr><td>uniqueness</td><td>11 / 12</td></tr>
+<tr><td>email</td><td>EMAIL matched 10 / total 11</td></tr>
+<tr><td>phone</td><td>PHONE matched 12 / total 12</td></tr>
+<tr><td>amount IQR outlierRecords</td><td>zawiera rekord <strong>13</strong></td></tr>
+<tr><td>customer format</td><td>TEXT</td></tr>
+<tr><td>PII w JSON magazynu</td><td>brak <code>atlas1@example.org</code>, <code>+12025550101</code></td></tr>
+</table>
+<p>Weryfikacja: <code>sprint3-flow.integration.test.mjs</code> + pomiar <code>analyzeInspectionFile</code>.</p>
+</div>
+
+<div class="panel">
+<h2>5. Playwright E2E</h2>
+<ol>
+<li>Inspection: upload fixture → quality, profiles, contacts, IQR, recommendations, similarity → URL <code>?id=</code> → reload → nav catalog/risk/requests</li>
+<li>Catalog register (CATALOG) → risk page → requests page</li>
+</ol>
+<p>Wynik: <strong>2/2 PASS</strong> (Chromium). API nie mockowane.</p>
+</div>
+
+<div class="panel">
+<h2>6. CI/CD</h2>
+<ul>
+<li>Jobs: <code>quality</code>, <code>http</code>, <code>e2e</code>, <code>workflows</code> (actionlint), bramka <code>CI</code> wymaga wszystkich</li>
+<li><code>render.yaml</code>: <code>autoDeploy: false</code> — brak konkurencyjnego auto-deploy z Render</li>
+<li>Deploy workflow: tylko po sukcesie CI na push <code>main</code>; body <code>commitId</code>=<code>workflow_run.head_sha</code>; walidacja SHA <code>^[0-9a-f]{40}$</code></li>
+<li>Sekrety: nie wymagane do PR CI / lokalnych testów; <code>RENDER_API_KEY</code> tylko job deploy</li>
+<li><strong>Deployment produkcyjny w R003: NIE WYKONANY</strong> (zgodnie z instrukcją)</li>
+</ul>
+</div>
+
+<div class="panel">
+<h2>7. Macierz A–I</h2>
+<table>
+<tr><th>ID</th><th>Status</th><th>Dowód</th></tr>
+<tr><td>A regresja unit</td><td class="pass">PASS</td><td>95/95 unit, 0 skip, zero-warning lint</td></tr>
+<tr><td>B analiza + oracle CSV</td><td class="pass">PASS</td><td>exact completeness/uniqueness/contacts/IQR</td></tr>
+<tr><td>C katalog</td><td class="pass">PASS</td><td>integration + HTTP catalog + Playwright catalog</td></tr>
+<tr><td>D risk CATALOG</td><td class="pass">PASS</td><td>HTTP risk CATALOG + integration adapters</td></tr>
+<tr><td>E requests live</td><td class="pass">PASS</td><td>integration submit/history + HTTP S3 flow</td></tr>
+<tr><td>F Playwright E2E</td><td class="pass">PASS</td><td>2/2 Chromium</td></tr>
+<tr><td>G quality gates</td><td class="pass">PASS</td><td>format/lint/tc/unit/http/build/e2e/actionlint exit 0</td></tr>
+<tr><td>H CD Render</td><td class="pass">PASS</td><td>YAML + actionlint + autoDeploy false + commitId SHA; deploy not run</td></tr>
+<tr><td>I handoff</td><td class="pass">PASS</td><td>ten raport</td></tr>
+</table>
+</div>
+
+<div class="panel">
+<h2>8. Statystyki zmian R003 (względem R002)</h2>
+<pre>
+.github/workflows/ci.yml
+.github/workflows/deploy-render.yml
+apps/web/eslint.config.mjs
+apps/web/package.json
+apps/web/src/app/inspection/inspection.tsx
+apps/web/src/features/integration/sprint3-flow.integration.test.mjs
+package.json
+render.yaml
+tests/e2e/sprint3-ui.spec.ts
+scripts/run-actionlint.sh (new)
+scripts/run-unit.mjs (new)
+docs/reports/sprint-3-integration-r003.html (new)
+~9–12 files, +141/-47 (+ scripts/report)
+</pre>
+</div>
+
+<div class="panel">
+<h2>9. Pozostałe czynności właściciela</h2>
+<ul>
+<li>Ustawić/odświeżyć secret <code>RENDER_API_KEY</code> w GitHub Actions (jeśli deploy ma działać po merge)</li>
+<li>Branch protection: require status check <strong>CI</strong></li>
+<li>Po merge do main: CI → Deploy Render z pinowanym SHA (bez ręcznego deploy w R003)</li>
+<li>W dashboardzie Render potwierdzić, że auto-deploy z gita jest wyłączony (zgodnie z <code>autoDeploy: false</code>)</li>
+</ul>
+</div>
+
+<div class="panel">
+<h2>10. Blokery</h2>
+<p><strong>Brak blokerów implementacyjnych R003.</strong> Deployment produkcyjny celowo nieuruchomiony.</p>
+</div>
+
+</body>
+</html>

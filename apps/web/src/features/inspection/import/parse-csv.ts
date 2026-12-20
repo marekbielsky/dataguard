@@ -9,34 +9,27 @@
  * wartości domenowych.
  */
 
-import type { CsvErrorCode, Dataset } from '../contract';
+import type { CsvErrorCode, Dataset } from "../contract.ts";
 
 export type { CsvErrorCode, Dataset };
 
 export type CsvResult =
-  | { ok: true; dataset: Dataset }
-  | { ok: false; code: CsvErrorCode; record?: number };
+  { ok: true; dataset: Dataset } | { ok: false; code: CsvErrorCode; record?: number };
 
-type ParserState =
-  | 'field-start'
-  | 'unquoted'
-  | 'quoted'
-  | 'after-quote';
+type ParserState = "field-start" | "unquoted" | "quoted" | "after-quote";
 
 export function parseCsv(text: string): CsvResult {
   if (text.trim().length === 0) {
-    return { ok: false, code: 'EMPTY_FILE' };
+    return { ok: false, code: "EMPTY_FILE" };
   }
 
   // Usuwamy tylko jeden BOM na samym początku pliku.
-  const input = text.startsWith('\uFEFF')
-    ? text.slice(1)
-    : text;
+  const input = text.startsWith("\uFEFF") ? text.slice(1) : text;
 
   const records: string[][] = [];
   let fields: string[] = [];
-  let field = '';
-  let state: ParserState = 'field-start';
+  let field = "";
+  let state: ParserState = "field-start";
   let recordOpen = false;
 
   let index = 0;
@@ -45,8 +38,8 @@ export function parseCsv(text: string): CsvResult {
 
   const finishField = (): void => {
     fields.push(field);
-    field = '';
-    state = 'field-start';
+    field = "";
+    state = "field-start";
   };
 
   const finishRecord = (): void => {
@@ -59,7 +52,7 @@ export function parseCsv(text: string): CsvResult {
   while (index < input.length) {
     const char = input[index];
 
-    if (state === 'quoted') {
+    if (state === "quoted") {
       if (char === '"') {
         if (input[index + 1] === '"') {
           field += '"';
@@ -67,7 +60,7 @@ export function parseCsv(text: string): CsvResult {
           continue;
         }
 
-        state = 'after-quote';
+        state = "after-quote";
         index++;
         continue;
       }
@@ -78,21 +71,21 @@ export function parseCsv(text: string): CsvResult {
       continue;
     }
 
-    if (state === 'after-quote') {
-      if (char === ',') {
+    if (state === "after-quote") {
+      if (char === ",") {
         finishField();
         recordOpen = true;
         index++;
         continue;
       }
 
-      if (char === '\n') {
+      if (char === "\n") {
         finishRecord();
         index++;
         continue;
       }
 
-      if (char === '\r' && input[index + 1] === '\n') {
+      if (char === "\r" && input[index + 1] === "\n") {
         finishRecord();
         index += 2;
         continue;
@@ -100,37 +93,37 @@ export function parseCsv(text: string): CsvResult {
 
       return {
         ok: false,
-        code: 'BAD_CSV',
+        code: "BAD_CSV",
         record: currentRecord(),
       };
     }
 
-    if (state === 'field-start') {
+    if (state === "field-start") {
       if (char === '"') {
-        state = 'quoted';
+        state = "quoted";
         recordOpen = true;
         index++;
         continue;
       }
 
-      if (char === ',') {
+      if (char === ",") {
         finishField();
         recordOpen = true;
         index++;
         continue;
       }
 
-      if (char === '\n') {
+      if (char === "\n") {
         finishRecord();
         index++;
         continue;
       }
 
-      if (char === '\r') {
-        if (input[index + 1] !== '\n') {
+      if (char === "\r") {
+        if (input[index + 1] !== "\n") {
           return {
             ok: false,
-            code: 'BAD_CSV',
+            code: "BAD_CSV",
             record: currentRecord(),
           };
         }
@@ -141,7 +134,7 @@ export function parseCsv(text: string): CsvResult {
       }
 
       field += char;
-      state = 'unquoted';
+      state = "unquoted";
       recordOpen = true;
       index++;
       continue;
@@ -151,29 +144,29 @@ export function parseCsv(text: string): CsvResult {
     if (char === '"') {
       return {
         ok: false,
-        code: 'BAD_CSV',
+        code: "BAD_CSV",
         record: currentRecord(),
       };
     }
 
-    if (char === ',') {
+    if (char === ",") {
       finishField();
       recordOpen = true;
       index++;
       continue;
     }
 
-    if (char === '\n') {
+    if (char === "\n") {
       finishRecord();
       index++;
       continue;
     }
 
-    if (char === '\r') {
-      if (input[index + 1] !== '\n') {
+    if (char === "\r") {
+      if (input[index + 1] !== "\n") {
         return {
           ok: false,
-          code: 'BAD_CSV',
+          code: "BAD_CSV",
           record: currentRecord(),
         };
       }
@@ -188,22 +181,22 @@ export function parseCsv(text: string): CsvResult {
   }
 
   // Niedomknięte cytowanie na końcu pliku.
-  if (state === 'quoted') {
+  if (state === "quoted") {
     return {
       ok: false,
-      code: 'BAD_CSV',
+      code: "BAD_CSV",
       record: currentRecord(),
     };
   }
 
   // Nie dodajemy pustego rekordu po jednym końcowym
   // terminatorze LF lub CRLF.
-  if (recordOpen || fields.length > 0 || state === 'after-quote') {
+  if (recordOpen || fields.length > 0 || state === "after-quote") {
     finishRecord();
   }
 
   if (records.length === 0) {
-    return { ok: false, code: 'EMPTY_FILE' };
+    return { ok: false, code: "EMPTY_FILE" };
   }
 
   // Nagłówki przycinamy, ale wartości danych pozostają bez zmian.
@@ -215,7 +208,7 @@ export function parseCsv(text: string): CsvResult {
     if (header.length === 0 || seenHeaders.has(header)) {
       return {
         ok: false,
-        code: 'INVALID_HEADER',
+        code: "INVALID_HEADER",
         record: 1,
       };
     }
@@ -231,7 +224,7 @@ export function parseCsv(text: string): CsvResult {
     if (records[i].length !== expectedWidth) {
       return {
         ok: false,
-        code: 'ROW_WIDTH',
+        code: "ROW_WIDTH",
         record: i + 1,
       };
     }
@@ -240,7 +233,7 @@ export function parseCsv(text: string): CsvResult {
   const rows = records.slice(1);
 
   if (rows.length === 0) {
-    return { ok: false, code: 'NO_ROWS' };
+    return { ok: false, code: "NO_ROWS" };
   }
 
   return {

@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 
 import type { InspectionApiResponse, InspectionErrorCode } from "@/features/inspection/contract";
+import { MAX_FILE_BYTES } from "@/features/inspection/contract";
 import { runInspection } from "@/features/inspection/server/run-inspection";
+import { contentLengthExceeds } from "@/lib/read-limited-body";
 
 /** Kod HTTP dla każdego błędu inspekcji. */
 const STATUS: Record<InspectionErrorCode, number> = {
@@ -26,6 +28,10 @@ function reply(body: InspectionApiResponse) {
 
 /** POST /api/inspections — multipart/form-data z polem `file` (CSV). */
 export async function POST(request: Request) {
+  // CL + zapas na pola formularza (256 KiB plik)
+  if (contentLengthExceeds(request, MAX_FILE_BYTES + 64 * 1024)) {
+    return reply({ ok: false, code: "FILE_TOO_LARGE" });
+  }
   let form: FormData;
   try {
     form = await request.formData();

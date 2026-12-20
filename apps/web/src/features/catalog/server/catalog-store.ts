@@ -1,9 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import {
-  createCatalogStore,
-  type CatalogStore,
-} from "../storage/create-catalog-store";
+import { createCatalogStore, type CatalogStore } from "../storage/create-catalog-store.ts";
 
 const globalForStore = globalThis as typeof globalThis & {
   __dataguardCatalogStore?: CatalogStore;

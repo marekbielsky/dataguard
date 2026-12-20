@@ -41,5 +41,15 @@ Przykład tytułu: `CHECK-58: UI inspekcji CSV`
 pnpm install --frozen-lockfile
 pnpm lint
 pnpm typecheck
+pnpm test:unit
 pnpm build
+# opcjonalnie pełny flow HTTP (build + start + stop):
+pnpm test:e2e:http
 ```
+
+GitHub Actions (`CI`) na **każdym PR do `main`** oraz **pushu/merge do `main`** uruchamia:
+
+1. **quality** — lint, typecheck, unit, build
+2. **e2e-http** — `pnpm test:e2e:http` (katalog → inspekcja → risk → wniosek)
+
+Deploy Render startuje dopiero po **udanym** workflow CI na `main`.

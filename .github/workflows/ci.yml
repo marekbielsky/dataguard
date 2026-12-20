@@ -15,9 +15,9 @@ concurrency:
 
 jobs:
   quality:
-    name: Lint, typecheck, build
+    name: Lint, format, typecheck, unit, build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     steps:
       - name: Checkout
@@ -37,11 +37,109 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Lint
+      - name: Format check
+        run: pnpm format:check
+
+      - name: Lint (zero warnings)
         run: pnpm lint
 
       - name: Typecheck
         run: pnpm typecheck
 
+      - name: Unit tests (no HTTP discovery)
+        run: pnpm test:unit
+
       - name: Build
         run: pnpm build
+
+  http:
+    name: HTTP suite (4 modules + flow)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.21.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: HTTP tests
+        run: pnpm test:http
+        env:
+          DATAGUARD_E2E_PORT: "3170"
+
+  e2e:
+    name: Playwright E2E (Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.21.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        run: pnpm exec playwright install chromium --with-deps
+
+      - name: Build
+        run: pnpm build
+
+      - name: Playwright
+        run: pnpm exec playwright test
+        env:
+          DATAGUARD_E2E_PORT: "3180"
+          CI: "true"
+
+  workflows:
+    name: actionlint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: actionlint
+        run: bash scripts/run-actionlint.sh
+
+  # Branch protection: require status check name "CI"
+  ci:
+    name: CI
+    needs: [quality, http, e2e, workflows]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all gates
+        run: |
+          set -euo pipefail
+          echo "quality=${{ needs.quality.result }}"
+          echo "http=${{ needs.http.result }}"
+          echo "e2e=${{ needs.e2e.result }}"
+          echo "workflows=${{ needs.workflows.result }}"
+          test "${{ needs.quality.result }}" = "success"
+          test "${{ needs.http.result }}" = "success"
+          test "${{ needs.e2e.result }}" = "success"
+          test "${{ needs.workflows.result }}" = "success"

@@ -3,7 +3,7 @@
  * CHECK-60: ocena jakości (kompletność, unikalność klucza).
  * Zintegrowane w CHECK-57; typy pochodzą z ../contract.
  */
-import type { Dataset, Metric, QualityIssue, QualityReport } from '../contract';
+import type { Dataset, Metric, QualityIssue, QualityReport } from "../contract.ts";
 
 export type { Dataset, Metric, QualityIssue, QualityReport };
 
@@ -19,27 +19,27 @@ export function assessQuality(dataset: Dataset, keyColumn: string): QualityRepor
   headers.forEach((column, columnIndex) => {
     const records: number[] = [];
     rows.forEach((row, rowIndex) => {
-      if (row[columnIndex].trim() === '') {
+      if (row[columnIndex].trim() === "") {
         records.push(rowIndex + 2);
       } else {
         nonEmptyCells++;
       }
     });
     if (records.length > 0) {
-      issues.push({ code: 'MISSING_VALUE', column, records });
+      issues.push({ code: "MISSING_VALUE", column, records });
     }
   });
 
   const keyIndex = headers.indexOf(keyColumn);
   let uniqueness = metric(0, 0);
   if (keyIndex === -1) {
-    issues.push({ code: 'MISSING_KEY_COLUMN', column: keyColumn, records: [] });
+    issues.push({ code: "MISSING_KEY_COLUMN", column: keyColumn, records: [] });
   } else {
     const groups = new Map<string, number[]>();
     let nonEmptyKeys = 0;
     rows.forEach((row, rowIndex) => {
       const key = row[keyIndex].trim();
-      if (key === '') return;
+      if (key === "") return;
       nonEmptyKeys++;
       const records = groups.get(key);
       if (records) records.push(rowIndex + 2);
@@ -48,7 +48,7 @@ export function assessQuality(dataset: Dataset, keyColumn: string): QualityRepor
     uniqueness = metric(groups.size, nonEmptyKeys);
     for (const records of groups.values()) {
       if (records.length > 1) {
-        issues.push({ code: 'DUPLICATE_KEY', column: keyColumn, records });
+        issues.push({ code: "DUPLICATE_KEY", column: keyColumn, records });
       }
     }
   }

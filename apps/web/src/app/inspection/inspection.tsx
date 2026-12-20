@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -110,6 +112,10 @@ function demoFlagFromUrl() {
   return new URLSearchParams(window.location.search).get("demo") === "1";
 }
 
+function inspectionIdFromUrl() {
+  return new URLSearchParams(window.location.search).get("id") || "";
+}
+
 function Panel({
   label,
   id,
@@ -171,25 +177,69 @@ function Table({
   );
 }
 
+function contactsRows(
+  contacts: NonNullable<NonNullable<Inspection["report"]["analysis"]>["contacts"]>,
+) {
+  return contacts.map((c) => [
+    c.column,
+    c.label,
+    `${c.matched}/${c.total}`,
+    c.headerMatch ? "tak" : "nie",
+    c.score.toFixed(4),
+  ]);
+}
+
+function iqrRows(iqr: NonNullable<NonNullable<Inspection["report"]["analysis"]>["iqr"]>) {
+  return iqr.map((r) => [
+    r.column,
+    r.status,
+    r.sampleSize,
+    r.q1 == null ? "—" : String(r.q1),
+    r.q3 == null ? "—" : String(r.q3),
+    r.lower == null ? "—" : String(r.lower),
+    r.upper == null ? "—" : String(r.upper),
+    r.outlierRecords.length ? r.outlierRecords.join(", ") : "—",
+  ]);
+}
+
+function similarityRows(
+  sim: NonNullable<NonNullable<Inspection["report"]["analysis"]>["similarity"]>,
+) {
+  const rows: ReactNode[][] = [];
+  for (const block of sim) {
+    if (!block.pairs.length) {
+      rows.push([block.column, "—", "—", "brak par"]);
+      continue;
+    }
+    for (const pair of block.pairs) {
+      rows.push([
+        block.column,
+        `Rekord ${pair.left}`,
+        `Rekord ${pair.right}`,
+        pair.similarity.toFixed(4),
+      ]);
+    }
+  }
+  return rows;
+}
+
 export default function InspectionPage() {
-  const wantsDemo = useSyncExternalStore(
-    subscribeToUrl,
-    demoFlagFromUrl,
-    () => false,
-  );
+  const wantsDemo = useSyncExternalStore(subscribeToUrl, demoFlagFromUrl, () => false);
+  const urlInspectionId = useSyncExternalStore(subscribeToUrl, inspectionIdFromUrl, () => "");
   const [file, setFile] = useState<File | null>(null);
   const [manual, setManual] = useState<{
     id: string;
     state: ViewState;
   } | null>(null);
   const pending = useRef(false);
+  const bootstrappedRef = useRef(false);
 
-  const id = manual ? manual.id : wantsDemo ? demo.id : "";
-  const state: ViewState = manual
-    ? manual.state
-    : wantsDemo
-      ? { status: "success", result: demo }
-      : { status: "idle" };
+  const id = manual ? manual.id : wantsDemo ? demo.id : urlInspectionId;
+  const state: ViewState = useMemo(() => {
+    if (manual) return manual.state;
+    if (wantsDemo) return { status: "success", result: demo };
+    return { status: "idle" };
+  }, [manual, wantsDemo]);
 
   function setId(next: string) {
     setManual((prev) => ({
@@ -200,7 +250,9 @@ export default function InspectionPage() {
 
   function setState(next: ViewState | ((current: ViewState) => ViewState)) {
     setManual((prev) => {
-      const current = prev?.state ?? (wantsDemo ? { status: "success" as const, result: demo } : { status: "idle" as const });
+      const current =
+        prev?.state ??
+        (wantsDemo ? { status: "success" as const, result: demo } : { status: "idle" as const });
       const resolved = typeof next === "function" ? next(current) : next;
       const nextId =
         resolved.status === "success"
@@ -221,14 +273,9 @@ export default function InspectionPage() {
         const message = errors[result.code] ?? "Nie udało się wykonać operacji.";
         setState({
           status: "error",
-          message:
-            message + (result.record == null ? "" : ` Rekord ${result.record}.`),
+          message: message + (result.record == null ? "" : ` Rekord ${result.record}.`),
         });
-      } else if (
-        http.ok &&
-        result.ok === true &&
-        typeof result.inspection?.id === "string"
-      ) {
+      } else if (http.ok && result.ok === true && typeof result.inspection?.id === "string") {
         setId(result.inspection.id);
         setState({ status: "success", result: result.inspection });
       } else {
@@ -263,6 +310,24 @@ export default function InspectionPage() {
     else void request("/api/inspections/" + encodeURIComponent(key));
   }
 
+  // Deep-link / reload: ?id=<uuid>
+  useEffect(() => {
+    if (!urlInspectionId || urlInspectionId === demo.id) return;
+    if (bootstrappedRef.current) return;
+    bootstrappedRef.current = true;
+    void request("/api/inspections/" + encodeURIComponent(urlInspectionId));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot bootstrap from URL
+  }, [urlInspectionId]);
+
+  const successId = state.status === "success" ? state.result.id : null;
+  useEffect(() => {
+    if (!successId || successId === demo.id) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("id") === successId) return;
+    url.searchParams.set("id", successId);
+    url.searchParams.delete("demo");
+    window.history.replaceState(null, "", url.toString());
+  }, [successId]);
   const busy = state.status === "loading";
   const result = state.status === "success" ? state.result : null;
   const labels = {
@@ -280,10 +345,17 @@ export default function InspectionPage() {
       </header>
       <nav className="dg-nav" aria-label="Nawigacja główna">
         <Link href="/">[NAV_01] Start</Link>
+        <Link href="/catalog">[NAV_03] Katalog</Link>
         <Link href="/inspection" aria-current="page">
-          [NAV_02] Inspekcja CSV
+          [NAV_02] Inspekcja
         </Link>
+        <Link href="/risk">[NAV_04] Ryzyko</Link>
+        <Link href="/requests">[NAV_05] Wnioski</Link>
       </nav>
+      <div className="dg-note" role="note">
+        Demo Sprint 3: dane syntetyczne, magazyn w RAM. Po analizie ID trafia do URL (?id=) — reload
+        odtwarza raport. Linki do katalogu / ryzyka / wniosków przekazują identyfikatory w query.
+      </div>
       <div className="dg-workspace">
         <div className="dg-stack">
           <Panel label="SECTION_01 · Wejście CSV" id="csv-input">
@@ -303,17 +375,11 @@ export default function InspectionPage() {
                   type="file"
                   accept=".csv,text/csv"
                   disabled={busy}
-                  onChange={(event) =>
-                    setFile(event.target.files?.[0] ?? null)
-                  }
+                  onChange={(event) => setFile(event.target.files?.[0] ?? null)}
                 />
               </div>
               <p>{file?.name ?? "UTF-8 · separator przecinek · do 256 KiB"}</p>
-              <button
-                type="submit"
-                data-testid="run-analysis"
-                disabled={!file || busy}
-              >
+              <button type="submit" data-testid="run-analysis" disabled={!file || busy}>
                 [ACT_01] Uruchom analizę
               </button>
             </form>
@@ -340,21 +406,13 @@ export default function InspectionPage() {
                 value={id}
                 onChange={(event) => setId(event.target.value)}
               />
-              <button
-                type="submit"
-                disabled={!id.trim() || busy}
-                data-testid="open-report"
-              >
+              <button type="submit" disabled={!id.trim() || busy} data-testid="open-report">
                 [ACT_02] Otwórz raport
               </button>
             </form>
           </Panel>
         </div>
-        <div
-          data-testid="inspection-result"
-          data-state={state.status}
-          aria-busy={busy}
-        >
+        <div data-testid="inspection-result" data-state={state.status} aria-busy={busy}>
           {state.status === "idle" ? (
             <Panel label="Wyniki inspekcji" id="empty-result">
               <p>Wczytaj CSV lub pokaż przykładowy raport.</p>
@@ -362,44 +420,46 @@ export default function InspectionPage() {
           ) : null}
           {busy ? <p role="status">Przetwarzanie…</p> : null}
           {state.status === "error" ? (
-            <p
-              role="alert"
-              data-testid="inspection-error"
-              className="dg-error"
-            >
+            <p role="alert" data-testid="inspection-error" className="dg-error">
               {state.message}
             </p>
           ) : null}
           {result ? (
             <div className="dg-report" data-testid="inspection-report">
               <div className="dg-stack">
-                <Panel
-                  label="SECTION_03 · Metadane inspekcji"
-                  id="inspection-metadata"
-                >
+                <Panel label="SECTION_03 · Metadane inspekcji" id="inspection-metadata">
                   <Table
                     testId="metadata-table"
                     rows={[
                       ["ID inspekcji", result.id],
                       ["Plik", result.filename],
                       ["Liczba rekordów", result.report.rowCount],
-                      [
-                        "Czas analizy",
-                        new Date(result.createdAt).toLocaleString("pl-PL"),
-                      ],
+                      ["Czas analizy", new Date(result.createdAt).toLocaleString("pl-PL")],
                     ]}
                   />
                   {result.id === demo.id ? <p>Dane demonstracyjne</p> : null}
+
+                  {result.id !== demo.id ? (
+                    <p data-testid="cross-links">
+                      <Link className="dg-action" href={`/catalog`}>
+                        [NAV] Katalog
+                      </Link>{" "}
+                      <Link className="dg-action" href={`/risk`}>
+                        [NAV] Ryzyko
+                      </Link>{" "}
+                      <Link
+                        className="dg-action"
+                        href={`/requests?inspectionId=${encodeURIComponent(result.id)}`}
+                      >
+                        [NAV] Wniosek z tym raportem
+                      </Link>
+                    </p>
+                  ) : null}
                 </Panel>
                 <Panel label="SECTION_04 · Wyniki jakości" id="quality-results">
                   <Table
                     testId="quality-table"
-                    columns={[
-                      "Metryka",
-                      "Wartość",
-                      "Licznik / mianownik",
-                      "Stan",
-                    ]}
+                    columns={["Metryka", "Wartość", "Licznik / mianownik", "Stan"]}
                     rows={(
                       [
                         ["Kompletność", result.report.completeness],
@@ -435,11 +495,7 @@ export default function InspectionPage() {
                   <p>Nie wykryto problemów w sprawdzanych regułach.</p>
                 )}
               </Panel>
-              <Panel
-                wide
-                label="SECTION_06 · Zalecenia regułowe"
-                id="recommendations"
-              >
+              <Panel wide label="SECTION_06 · Zalecenia regułowe" id="recommendations">
                 {result.recommendations.length ? (
                   <Table
                     testId="recommendations-table"
@@ -462,66 +518,105 @@ export default function InspectionPage() {
                 );
                 if (!hasAnalysisField) {
                   return (
-                    <Panel
-                      wide
-                      label="SECTION_07 · Profil kolumn"
-                      id="column-profiles"
-                    >
+                    <Panel wide label="SECTION_07 · Profil kolumn" id="column-profiles">
                       <p data-testid="profiles-unavailable">
-                        Profil kolumn niedostępny dla tego raportu (starszy
-                        zapis lub dane demonstracyjne bez analysis).
+                        Profil kolumn niedostępny dla tego raportu (starszy zapis lub dane
+                        demonstracyjne bez analysis).
                       </p>
                     </Panel>
                   );
                 }
                 const profiles = analysis?.profiles ?? [];
+                const contacts = analysis?.contacts ?? [];
+                const iqr = analysis?.iqr ?? [];
+                const similarity = analysis?.similarity ?? [];
                 return (
-                  <Panel
-                    wide
-                    label="SECTION_07 · Profil kolumn"
-                    id="column-profiles"
-                  >
-                    <p>
-                      Nagłówek to rekord 1. Numery wyjątków odnoszą się do
-                      niepustych rekordów danych (indeks wiersza + 2).
-                    </p>
-                    {profiles.length > 0 ? (
-                      <>
+                  <>
+                    <Panel wide label="SECTION_07 · Profil kolumn" id="column-profiles">
+                      <p>
+                        Nagłówek to rekord 1. Numery wyjątków odnoszą się do niepustych rekordów
+                        danych (indeks wiersza + 2).
+                      </p>
+                      {profiles.length > 0 ? (
+                        <>
+                          <Table
+                            testId="profiles-table"
+                            columns={["Kolumna", "Format", "Niepuste", "Dopasowania", "Wyjątki"]}
+                            rows={profiles.map((profile) => [
+                              profile.column,
+                              formatLabels[profile.format],
+                              profile.total,
+                              matchCell(profile),
+                              exceptionCell(profile),
+                            ])}
+                          />
+                          {profiles.map((profile) => {
+                            const note = formatNote(profile.format);
+                            if (!note) return null;
+                            return (
+                              <p key={profile.column}>
+                                {profile.column}: {note} Obserwacje: {profile.total}.
+                              </p>
+                            );
+                          })}
+                        </>
+                      ) : (
+                        <p>
+                          Brak kolumn poza kluczem <code>id</code> do profilowania.
+                        </p>
+                      )}
+                    </Panel>
+                    <Panel
+                      wide
+                      label="SECTION_08 · Klasyfikacja kontaktów"
+                      id="contact-classification"
+                    >
+                      {contacts.length ? (
                         <Table
-                          testId="profiles-table"
+                          testId="contacts-table"
+                          columns={["Kolumna", "Etykieta", "Dopasowania", "Nagłówek", "Score"]}
+                          rows={contactsRows(contacts)}
+                        />
+                      ) : (
+                        <p data-testid="contacts-empty">
+                          Brak sklasyfikowanych kolumn kontaktowych.
+                        </p>
+                      )}
+                    </Panel>
+                    <Panel wide label="SECTION_09 · Odchylenia IQR" id="iqr-outliers">
+                      {iqr.length ? (
+                        <Table
+                          testId="iqr-table"
                           columns={[
                             "Kolumna",
-                            "Format",
-                            "Niepuste",
-                            "Dopasowania",
-                            "Wyjątki",
+                            "Status",
+                            "N",
+                            "Q1",
+                            "Q3",
+                            "Dolny",
+                            "Górny",
+                            "Rekordy outlier",
                           ]}
-                          rows={profiles.map((profile) => [
-                            profile.column,
-                            formatLabels[profile.format],
-                            profile.total,
-                            matchCell(profile),
-                            exceptionCell(profile),
-                          ])}
+                          rows={iqrRows(iqr)}
                         />
-                        {profiles.map((profile) => {
-                          const note = formatNote(profile.format);
-                          if (!note) return null;
-                          return (
-                            <p key={profile.column}>
-                              {profile.column}: {note} Obserwacje:{" "}
-                              {profile.total}.
-                            </p>
-                          );
-                        })}
-                      </>
-                    ) : (
-                      <p>
-                        Brak kolumn poza kluczem <code>id</code> do
-                        profilowania.
-                      </p>
-                    )}
-                  </Panel>
+                      ) : (
+                        <p data-testid="iqr-empty">Brak kolumn NUMBER do analizy IQR.</p>
+                      )}
+                    </Panel>
+                    <Panel wide label="SECTION_10 · Podobne rekordy" id="similar-records">
+                      {similarity.length ? (
+                        <Table
+                          testId="similarity-table"
+                          columns={["Kolumna", "Lewy", "Prawy", "Score"]}
+                          rows={similarityRows(similarity)}
+                        />
+                      ) : (
+                        <p data-testid="similarity-empty">
+                          Brak par podobieństwa (max 3 kolumny TEXT).
+                        </p>
+                      )}
+                    </Panel>
+                  </>
                 );
               })()}
             </div>

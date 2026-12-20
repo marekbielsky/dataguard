@@ -28,13 +28,18 @@ Jak sprawdzić lokalnie / na preview:
 pnpm install --frozen-lockfile
 pnpm lint
 pnpm typecheck
+pnpm test:unit
 pnpm build
+# opcjonalnie (CI robi to zawsze):
+# pnpm test:e2e:http
 pnpm dev   # jeśli dotyczy UI
 ```
 
 - [ ] `pnpm lint`
 - [ ] `pnpm typecheck`
+- [ ] `pnpm test:unit`
 - [ ] `pnpm build`
+- [ ] `pnpm test:e2e:http` (lub zielone CI **E2E HTTP**)
 - [ ] `pnpm dev` / ręczne sprawdzenie UI (jeśli dotyczy)
 - [ ] Kontrakt API / integracja (jeśli dotyczy)
 
@@ -51,7 +56,7 @@ pnpm dev   # jeśli dotyczy UI
 - [ ] `pnpm-lock.yaml` zaktualizowany **razem** ze zmianą zależności (jeśli dotyczy)
 - [ ] Brak sekretów, tokenów i plików `.env` w diffie
 - [ ] Dokumentacja zaktualizowana (README / `docs/` / notatka integracyjna), jeśli trzeba
-- [ ] CI (lint, typecheck, build) przechodzi
+- [ ] CI przechodzi (quality: lint/typecheck/unit/build + e2e-http)
 - [ ] Nie scalam samodzielnie — czekam na review
 
 ## Wpływ na integrację (CHECK-57 / zespół)

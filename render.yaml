@@ -5,7 +5,8 @@ services:
     plan: free
     region: frankfurt
     branch: main
-    autoDeployTrigger: commit
+    # R003: wyłącz konkurencyjny autoDeploy — deploy tylko z GitHub Actions (commitId=CI SHA)
+    autoDeploy: false
     buildCommand: corepack enable && corepack prepare pnpm@12.21.0 --activate && pnpm install --frozen-lockfile && pnpm build
     startCommand: pnpm --filter @dataguard/web start
     healthCheckPath: /

@@ -41,11 +41,7 @@ export type RequestRiskEvidence = {
   intendedUse: string;
   personalDataStatus: PersonalDataStatus;
   source: RequestSubject["source"];
-  level:
-    | "POTENTIAL_PROHIBITED"
-    | "HIGH_RISK_CANDIDATE"
-    | "UNDETERMINED"
-    | "LOW_SCREENING_RISK";
+  level: "POTENTIAL_PROHIBITED" | "HIGH_RISK_CANDIDATE" | "UNDETERMINED" | "LOW_SCREENING_RISK";
   readiness: "GAPS_IDENTIFIED" | "MANUAL_REVIEW_REQUIRED";
   humanReviewRequired: true;
 };

@@ -20,10 +20,7 @@ export type QuestionId =
 export type Answers = Record<QuestionId, Answer>;
 
 export type RiskLevel =
-  | "POTENTIAL_PROHIBITED"
-  | "HIGH_RISK_CANDIDATE"
-  | "UNDETERMINED"
-  | "LOW_SCREENING_RISK";
+  "POTENTIAL_PROHIBITED" | "HIGH_RISK_CANDIDATE" | "UNDETERMINED" | "LOW_SCREENING_RISK";
 
 export type CheckStatus = "DECLARED_YES" | "GAP" | "UNKNOWN" | "NOT_APPLICABLE";
 
@@ -54,9 +51,7 @@ export type RiskSubject = {
   source: "DEMO" | "CATALOG";
 };
 
-export type ResolveRiskSubject = (
-  datasetVersionId: string,
-) => Promise<RiskSubject | null>;
+export type ResolveRiskSubject = (datasetVersionId: string) => Promise<RiskSubject | null>;
 
 export type CreateRiskAssessmentInput = {
   datasetVersionId: string;
@@ -90,17 +85,11 @@ export type RiskError = {
   field?: string;
 };
 
-export type RiskAssessmentResponse =
-  | { ok: true; assessment: RiskAssessment }
-  | RiskError;
+export type RiskAssessmentResponse = { ok: true; assessment: RiskAssessment } | RiskError;
 
-export type RiskListResponse =
-  | { ok: true; assessments: RiskAssessment[] }
-  | RiskError;
+export type RiskListResponse = { ok: true; assessments: RiskAssessment[] } | RiskError;
 
-export type RiskSubjectsResponse =
-  | { ok: true; subjects: RiskSubject[] }
-  | RiskError;
+export type RiskSubjectsResponse = { ok: true; subjects: RiskSubject[] } | RiskError;
 
 export const QUESTIONNAIRE_VERSION = "1.0" as const;
 export const MAX_ASSESSMENTS = 200;

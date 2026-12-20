@@ -6,7 +6,10 @@
   border: 2px solid #222;
   background: #fff;
   color: #131313;
-  font: 16px/1.45 Arial, Helvetica, sans-serif;
+  font:
+    16px/1.45 Arial,
+    Helvetica,
+    sans-serif;
 }
 .dg-header,
 .dg-footer,
@@ -158,4 +161,10 @@
   .dg-nav a {
     font-size: 0.85rem;
   }
+}
+.dg-note {
+  background: #efefeb;
+  border: 1px solid #222;
+  padding: 8px;
+  margin: 8px 0;
 }

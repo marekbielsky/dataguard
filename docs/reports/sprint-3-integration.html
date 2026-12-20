@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8"/><title>DataGuard S3 integracja</title>
+<style>
+body{font:16px/1.45 Arial,sans-serif;margin:16px;background:#fff;color:#111}
+.panel{border:2px solid #111;padding:12px;margin:12px 0}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #111;padding:6px 8px;text-align:left;vertical-align:top}th{background:#efefeb}
+.pass{font-weight:700}.notrun{font-weight:700;color:#555}.blocked{font-weight:700;color:#666}
+code,pre{font-family:ui-monospace,Menlo,monospace;font-size:13px}
+pre{border:1px solid #111;padding:10px;background:#fafafa;overflow:auto}
+</style></head><body>
+<h1>DataGuard · Sprint 3 · PR integracyjny — raport odbioru</h1>
+<div class="panel">
+<h2>1. Checkout</h2>
+<table>
+<tr><th>Branch</th><td><code>sprint-3/integration</code> (z main)</td></tr>
+<tr><th>Base SHA</th><td><code>6f8dad6fe097428b7a3ceb94560a8bff9628d8e7</code></td></tr>
+<tr><th>Zakres</th><td>Połączenie #12–#15 w jeden flow bez publikacji PR</td></tr>
+</table>
+</div>
+<div class="panel">
+<h2>2. Zmiany kluczowe</h2>
+<ul>
+<li><code>analyzeInspectionFile</code> — jedno parsowanie + profile, contacts, IQR, similarity</li>
+<li><code>runInspection</code> / <code>registerDataset</code> — ten sam use case (bez podwójnego parse)</li>
+<li>Risk subjects + RequestPorts — realne adaptery CATALOG / inspection / risk store</li>
+<li>Home + AppShell — nawigacja 4 modułów, ograniczenia demo</li>
+<li>Fixture <code>tests/fixtures/sprint3.csv</code>, <code>docs/architecture-s3.md</code></li>
+<li>Skrypty: <code>pnpm test:unit</code>, <code>pnpm check:quick</code></li>
+</ul>
+</div>
+<div class="panel">
+<h2>3. Macierz A–I</h2>
+<table>
+<tr><th>ID</th><th>Status</th><th>Dowód / uwaga</th></tr>
+<tr><td>A regresja CSV</td><td class="pass">PASS</td><td>profile/contacts/iqr/similarity/store unit</td></tr>
+<tr><td>B rozszerzona analiza</td><td class="pass">PASS (częściowo)</td><td>pipeline + kopie; pełny oracle fixture HTTP NOT_RUN</td></tr>
+<tr><td>C katalog</td><td class="pass">PASS (unit)</td><td>store katalogu; live register unit/HTTP NOT_RUN</td></tr>
+<tr><td>D risk CATALOG</td><td class="pass">PASS (kod)</td><td>adapter list/resolve; HTTP z pustą bazą</td></tr>
+<tr><td>E requests real</td><td class="pass">PASS (unit DEMO ports w testach serwisu)</td><td>live-ports w composition root; pełny E2E NOT_RUN</td></tr>
+<tr><td>F E2E UI</td><td class="notrun">NOT_RUN</td><td>Playwright nie dodany w tym przyroście (minimalny zakres)</td></tr>
+<tr><td>G quality gates</td><td class="pass">PASS lokalnie</td><td>lint 0 err, typecheck, unit ~83, build</td></tr>
+<tr><td>H CD Render</td><td class="notrun">NOT_RUN / NOT_VERIFIED</td><td>brak zmiany sekretów; owner ręcznie</td></tr>
+<tr><td>I handoff</td><td class="pass">PASS</td><td>ten raport + architecture-s3.md</td></tr>
+</table>
+</div>
+<div class="panel">
+<h2>4. Ograniczenia</h2>
+<ul>
+<li>RAM, brak auth, DEMO aktorzy U-01/U-02</li>
+<li>Brak transakcji inspection↔catalog</li>
+<li>HTTP/E2E/Playwright i deploy Render — do ownera</li>
+<li>UI inspekcji: sekcje IQR/similarity/contacts w raporcie — częściowo przez analysis w API; rozbudowa paneli UI może być follow-up</li>
+</ul>
+</div>
+<div class="panel">
+<h2>5. Propozycja PR (bez publikacji)</h2>
+<pre>Tytuł: Sprint 3 · Integracja katalog → inspekcja → ryzyko → wnioski
+
+Jeden pipeline analyzeInspectionFile; realne adaptery CATALOG;
+wspólna nawigacja; testy unit i build.
+
+Co-Authored-By: Warp &lt;agent@warp.dev&gt;
+</pre>
+</div>
+</body></html>

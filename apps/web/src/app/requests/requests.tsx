@@ -9,6 +9,7 @@ export default function RequestsPage() {
   const router = useRouter();
   const search = useSearchParams();
   const pre = search.get("datasetVersionId") ?? "";
+  const preAssessment = search.get("assessmentId") ?? "";
   const [actorId, setActorId] = useState("U-01");
   const [subjects, setSubjects] = useState<RequestSubject[]>([]);
   const [list, setList] = useState<UsageRequest[]>([]);
@@ -49,7 +50,8 @@ export default function RequestsPage() {
         return;
       }
       await reload();
-      router.push(`/requests/${body.request.requestId}`);
+      const q = preAssessment ? `?assessmentId=${encodeURIComponent(preAssessment)}` : "";
+      router.push(`/requests/${body.request.requestId}${q}`);
     } catch {
       setError("Błąd sieci");
     } finally {
@@ -62,24 +64,32 @@ export default function RequestsPage() {
     <main className="dg-frame" data-testid="request-list">
       <header className="dg-header">
         <h1>DataGuard | Wnioski</h1>
-        <code>T01–T03 · DEMO</code>
+        <code>T01–T03 · demo</code>
       </header>
       <nav className="dg-nav">
         <Link href="/">Start</Link>
-        <Link href="/requests" aria-current="page">Wnioski</Link>
+        <Link href="/requests" aria-current="page">
+          Wnioski
+        </Link>
         <Link href="/catalog">Katalog</Link>
         <Link href="/risk">Ryzyko</Link>
         <Link href="/inspection">Inspekcja</Link>
       </nav>
       <div className="dg-note" role="note">
-        Tryb DEMO: wybór aktora to symulacja, nie logowanie. Brak auth/DB. Złożenie ≠ zatwierdzenie wykorzystania danych.
+        Aplikacja demonstracyjna (RAM). Wybór aktora to symulacja, nie logowanie. Złożenie ≠
+        zatwierdzenie wykorzystania danych.
       </div>
       <div className="dg-workspace">
         <section className="dg-panel" data-testid="request-create">
           <h2>Nowy wniosek roboczy</h2>
           <form onSubmit={create}>
             <label htmlFor="actor">Aktor demo</label>
-            <select id="actor" value={actorId} disabled={busy} onChange={(e) => setActorId(e.target.value)}>
+            <select
+              id="actor"
+              value={actorId}
+              disabled={busy}
+              onChange={(e) => setActorId(e.target.value)}
+            >
               <option value="U-01">U-01 (wnioskodawca)</option>
               <option value="U-02">U-02 (właściciel A/B — nie własne)</option>
             </select>
@@ -99,24 +109,44 @@ export default function RequestsPage() {
                 </option>
               ))}
             </select>
-            <button type="submit" disabled={busy || !datasetVersionId}>[ACT] Utwórz DRAFT</button>
+            <button type="submit" disabled={busy || !datasetVersionId}>
+              [ACT] Utwórz DRAFT
+            </button>
           </form>
-          {error ? <p className="dg-error" role="alert">{error}</p> : null}
+          {error ? (
+            <p className="dg-error" role="alert">
+              {error}
+            </p>
+          ) : null}
         </section>
         <section className="dg-panel">
           <h2>Lista wniosków</h2>
-          {list.length === 0 ? <p>Brak wniosków w tej instancji.</p> : (
+          {list.length === 0 ? (
+            <p>Brak wniosków w tej instancji.</p>
+          ) : (
             <div className="dg-table">
               <table>
-                <thead><tr><th>Status</th><th>Cel</th><th>Wersja</th><th>Rev</th><th></th></tr></thead>
+                <thead>
+                  <tr>
+                    <th>Status</th>
+                    <th>Cel</th>
+                    <th>Wersja</th>
+                    <th>Rev</th>
+                    <th></th>
+                  </tr>
+                </thead>
                 <tbody>
                   {list.map((r) => (
                     <tr key={r.requestId}>
                       <td>{r.status}</td>
                       <td>{r.fields.intendedUse || "—"}</td>
-                      <td>{r.subject.name} v{r.subject.version}</td>
+                      <td>
+                        {r.subject.name} v{r.subject.version}
+                      </td>
                       <td>{r.revision}</td>
-                      <td><Link href={`/requests/${r.requestId}`}>Otwórz</Link></td>
+                      <td>
+                        <Link href={`/requests/${r.requestId}`}>Otwórz</Link>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -125,7 +155,9 @@ export default function RequestsPage() {
           )}
         </section>
       </div>
-      <footer className="dg-footer"><span>DataGuard · Requests DEMO</span></footer>
+      <footer className="dg-footer">
+        <span>DataGuard · Wnioski</span>
+      </footer>
     </main>
   );
 }

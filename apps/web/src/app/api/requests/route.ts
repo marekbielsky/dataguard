@@ -4,11 +4,7 @@ import { MAX_BODY_BYTES } from "@/features/requests/contract";
 import { getRequestDeps } from "@/features/requests/server/deps";
 import { createRequest } from "@/features/requests/server/service";
 import { getRequestStore } from "@/features/requests/server/request-store";
-import {
-  isUuid,
-  parseCreateBody,
-  parseStatusFilter,
-} from "@/features/requests/validation";
+import { isUuid, parseCreateBody, parseStatusFilter } from "@/features/requests/validation";
 
 const STATUS: Partial<Record<RequestErrorCode, number>> = {
   INVALID_INPUT: 400,
@@ -32,8 +28,11 @@ const STATUS: Partial<Record<RequestErrorCode, number>> = {
   INTERNAL_ERROR: 500,
 };
 
-function reply(body: Record<string, unknown> & { ok: boolean; code?: RequestErrorCode }, okStatus: number) {
-  const status = body.ok ? okStatus : STATUS[body.code as RequestErrorCode] ?? 400;
+function reply(
+  body: Record<string, unknown> & { ok: boolean; code?: RequestErrorCode },
+  okStatus: number,
+) {
+  const status = body.ok ? okStatus : (STATUS[body.code as RequestErrorCode] ?? 400);
   return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
 
@@ -53,11 +52,12 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const buf = await request.arrayBuffer();
-  if (buf.byteLength > MAX_BODY_BYTES) return reply({ ok: false, code: "INPUT_TOO_LARGE" }, 201);
+  const { readBodyLimited } = await import("@/lib/read-limited-body");
+  const limited = await readBodyLimited(request, MAX_BODY_BYTES);
+  if (!limited.ok) return reply({ ok: false, code: "INPUT_TOO_LARGE" }, 201);
   let raw: unknown;
   try {
-    raw = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(buf));
+    raw = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(limited.bytes));
   } catch {
     return reply({ ok: false, code: "INVALID_INPUT", field: "body" }, 201);
   }

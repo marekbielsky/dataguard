@@ -60,18 +60,20 @@ export type RequestStore = {
     mutator: (
       current: UsageRequest,
       ctx: { nextId: () => string; now: () => string },
-    ) =>
-      | { ok: true; next: UsageRequest }
-      | { ok: false; code: string; field?: string },
-  ):
-    | { ok: true; request: UsageRequest }
-    | { ok: false; code: string; field?: string };
+    ) => { ok: true; next: UsageRequest } | { ok: false; code: string; field?: string },
+  ): { ok: true; request: UsageRequest } | { ok: false; code: string; field?: string };
   get(requestId: string): UsageRequest | null;
-  list(filter?: {
-    status?: "DRAFT" | "SUBMITTED";
-    datasetVersionId?: string;
-  }): UsageRequest[];
+  list(filter?: { status?: "DRAFT" | "SUBMITTED"; datasetVersionId?: string }): UsageRequest[];
 };
+
+function hasUniqueEventIds(history: UsageRequest["history"]): boolean {
+  const seen = new Set<string>();
+  for (const e of history) {
+    if (seen.has(e.eventId)) return false;
+    seen.add(e.eventId);
+  }
+  return true;
+}
 
 export function createRequestStore({
   nextId,
@@ -87,6 +89,7 @@ export function createRequestStore({
       if (byId.size >= maxRequests) return { ok: false, code: "CAPACITY" };
       if (byId.has(request.requestId)) return { ok: false, code: "ID_COLLISION" };
       if (request.history.length > maxEvents) return { ok: false, code: "CAPACITY" };
+      if (!hasUniqueEventIds(request.history)) return { ok: false, code: "ID_COLLISION" };
       const stored = copyRequest(request);
       byId.set(stored.requestId, stored);
       order.push(stored.requestId);
@@ -104,6 +107,9 @@ export function createRequestStore({
       if (!result.ok) return result;
       if (result.next.history.length > maxEvents) {
         return { ok: false, code: "CAPACITY" };
+      }
+      if (!hasUniqueEventIds(result.next.history)) {
+        return { ok: false, code: "ID_COLLISION" };
       }
       const again = byId.get(requestId);
       if (!again || again.revision !== expectedRevision) {
@@ -125,10 +131,7 @@ export function createRequestStore({
         const r = byId.get(id);
         if (!r) continue;
         if (filter?.status && r.status !== filter.status) continue;
-        if (
-          filter?.datasetVersionId &&
-          r.fields.datasetVersionId !== filter.datasetVersionId
-        ) {
+        if (filter?.datasetVersionId && r.fields.datasetVersionId !== filter.datasetVersionId) {
           continue;
         }
         out.push(copyRequest(r));

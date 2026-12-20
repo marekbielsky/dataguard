@@ -1,8 +1,14 @@
-import { NextResponse } from "next/server";
+import { connection, NextResponse } from "next/server";
 
-import type { CatalogErrorCode, CatalogListResponse, CatalogRegisterResponse } from "@/features/catalog/contract";
+import type {
+  CatalogErrorCode,
+  CatalogListResponse,
+  CatalogRegisterResponse,
+} from "@/features/catalog/contract";
 import { getCatalogStore } from "@/features/catalog/server/catalog-store";
 import { registerDataset } from "@/features/catalog/server/register-dataset";
+import { MAX_FILE_BYTES } from "@/features/inspection/contract";
+import { contentLengthExceeds } from "@/lib/read-limited-body";
 
 const STATUS: Partial<Record<CatalogErrorCode, number>> = {
   INVALID_INPUT: 400,
@@ -28,12 +34,16 @@ function reply(body: CatalogRegisterResponse | CatalogListResponse, okStatus: nu
 
 /** GET /api/catalog/datasets — lista zbiorów z latestVersion. */
 export async function GET() {
+  await connection(); // RAM store — nie snapshot z builda
   const datasets = getCatalogStore().list();
   return reply({ ok: true, datasets }, 200);
 }
 
 /** POST /api/catalog/datasets — rejestracja zbioru lub nowej wersji. */
 export async function POST(request: Request) {
+  if (contentLengthExceeds(request, MAX_FILE_BYTES + 64 * 1024)) {
+    return reply({ ok: false, code: "FILE_TOO_LARGE" }, 201);
+  }
   let form: FormData;
   try {
     form = await request.formData();

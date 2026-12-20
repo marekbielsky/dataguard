@@ -1,8 +1,4 @@
-import type {
-  RequestPorts,
-  RequestSubject,
-  ResolveActor,
-} from "../contract.ts";
+import type { RequestPorts, RequestSubject, ResolveActor } from "../contract.ts";
 
 export const DEMO_SUBJECTS: readonly RequestSubject[] = [
   {

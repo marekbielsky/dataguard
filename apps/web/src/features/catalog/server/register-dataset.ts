@@ -1,17 +1,14 @@
 /**
- * PR #15: rejestracja zbioru / nowej wersji.
- *
- * metadane → parseCsv → classifyContacts → runInspection(file) → catalog.save
- * Dwukrotne parsowanie (tutaj + w runInspection) jest dopuszczalne do 256 KiB.
+ * PR #15 / S3: rejestracja zbioru / nowej wersji.
+ * Jedno parsowanie i analiza przez analyzeInspectionFile → zapis inspekcji + katalog.
  */
-import { MAX_FILE_BYTES } from "@/features/inspection/contract";
-import { parseCsv } from "@/features/inspection/import/parse-csv";
-import { classifyContacts } from "@/features/inspection/analysis/contacts";
-import { runInspection } from "@/features/inspection/server/run-inspection";
+import { MAX_FILE_BYTES } from "../../inspection/contract.ts";
+import { analyzeInspectionFile } from "../../inspection/server/analyze-inspection.ts";
+import { getInspectionStore } from "../../inspection/server/inspection-store.ts";
 
-import type { CatalogError, CatalogRegisterResponse } from "../contract";
-import { getCatalogStore } from "./catalog-store";
-import { validateCatalogForm } from "./validate-metadata";
+import type { CatalogError, CatalogRegisterResponse } from "../contract.ts";
+import { getCatalogStore } from "./catalog-store.ts";
+import { validateCatalogForm } from "./validate-metadata.ts";
 
 function isCatalogError(value: unknown): value is CatalogError {
   return (
@@ -37,7 +34,6 @@ export async function registerDataset(form: FormData): Promise<CatalogRegisterRe
 
   const store = getCatalogStore();
 
-  // Walidacja datasetId / ownerId przed analizą.
   let previous = null as ReturnType<typeof store.getDataset>;
   if (meta.datasetId) {
     previous = store.getDataset(meta.datasetId);
@@ -49,41 +45,27 @@ export async function registerDataset(form: FormData): Promise<CatalogRegisterRe
     }
   }
 
-  const bytes = await file.arrayBuffer();
-  if (bytes.byteLength > MAX_FILE_BYTES) {
-    return { ok: false, code: "FILE_TOO_LARGE" };
+  const analyzed = await analyzeInspectionFile(file);
+  if (!analyzed.ok) {
+    return analyzed.record === undefined
+      ? { ok: false, code: analyzed.code as CatalogError["code"] }
+      : { ok: false, code: analyzed.code as CatalogError["code"], record: analyzed.record };
   }
 
-  let text: string;
-  try {
-    text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
-  } catch {
-    return { ok: false, code: "INVALID_ENCODING" };
+  const { dataset, report, recommendations, analysis } = analyzed.analyzed;
+
+  const savedInspection = getInspectionStore().save({
+    filename: file.name || "plik.csv",
+    report,
+    recommendations,
+  });
+  if (!savedInspection.ok) {
+    return { ok: false, code: savedInspection.code };
   }
 
-  const parsed = parseCsv(text);
-  if (!parsed.ok) {
-    const err: CatalogError =
-      parsed.record === undefined
-        ? { ok: false, code: parsed.code }
-        : { ok: false, code: parsed.code, record: parsed.record };
-    return err;
-  }
-
-  const contacts = classifyContacts(parsed.dataset);
-
-  // runInspection parsuje ponownie ten sam File (izolacja PR-ów).
-  const inspectionResult = await runInspection(file);
-  if (!inspectionResult.ok) {
-    return inspectionResult.record === undefined
-      ? { ok: false, code: inspectionResult.code }
-      : { ok: false, code: inspectionResult.code, record: inspectionResult.record };
-  }
-
-  const inspection = inspectionResult.inspection;
+  const inspection = savedInspection.inspection;
   const latest = previous?.versions[0];
-  const visibility =
-    meta.visibility ?? latest?.visibility ?? "RESTRICTED";
+  const visibility = meta.visibility ?? latest?.visibility ?? "RESTRICTED";
   const personalDataStatus =
     meta.personalDataStatus ?? latest?.personalDataStatus ?? "UNDETERMINED";
   const ownerId = previous ? previous.dataset.ownerId : (meta.ownerId as string);
@@ -100,26 +82,25 @@ export async function registerDataset(form: FormData): Promise<CatalogRegisterRe
     personalDataStatus,
     inspectionId: inspection.id,
     filename: file.name || "plik.csv",
-    headers: [...parsed.dataset.headers],
-    rowCount: inspection.report.rowCount,
-    columnCount: parsed.dataset.headers.length,
+    headers: [...dataset.headers],
+    rowCount: report.rowCount,
+    columnCount: dataset.headers.length,
     quality: {
-      completeness: {
-        numerator: inspection.report.completeness.numerator,
-        denominator: inspection.report.completeness.denominator,
-        ratio: inspection.report.completeness.ratio,
-      },
-      uniqueness: {
-        numerator: inspection.report.uniqueness.numerator,
-        denominator: inspection.report.uniqueness.denominator,
-        ratio: inspection.report.uniqueness.ratio,
-      },
+      completeness: { ...report.completeness },
+      uniqueness: { ...report.uniqueness },
     },
-    contacts,
+    contacts: (analysis.contacts ?? []).map((c) => ({
+      column: c.column,
+      label: c.label,
+      matched: c.matched,
+      total: c.total,
+      headerMatch: c.headerMatch,
+      score: c.score,
+    })),
   });
 
   if (!saved.ok) {
-    // Inspekcja mogła się zapisać; brak atomowości między magazynami — bez sukcesu katalogu.
+    // Inspekcja już zapisana — brak transakcji między magazynami (udokumentowane).
     return saved.field
       ? { ok: false, code: saved.code, field: saved.field }
       : { ok: false, code: saved.code };

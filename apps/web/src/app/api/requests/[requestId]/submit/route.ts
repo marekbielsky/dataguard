@@ -27,8 +27,11 @@ const STATUS: Partial<Record<RequestErrorCode, number>> = {
   INTERNAL_ERROR: 500,
 };
 
-function reply(body: Record<string, unknown> & { ok: boolean; code?: RequestErrorCode }, okStatus: number) {
-  const status = body.ok ? okStatus : STATUS[body.code as RequestErrorCode] ?? 400;
+function reply(
+  body: Record<string, unknown> & { ok: boolean; code?: RequestErrorCode },
+  okStatus: number,
+) {
+  const status = body.ok ? okStatus : (STATUS[body.code as RequestErrorCode] ?? 400);
   return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
 

@@ -1,6 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type {
@@ -33,15 +41,7 @@ function formatError(body: { code: CatalogErrorCode; record?: number; field?: st
   return parts.join(" ");
 }
 
-function Panel({
-  label,
-  id,
-  children,
-}: {
-  label: string;
-  id: string;
-  children: ReactNode;
-}) {
+function Panel({ label, id, children }: { label: string; id: string; children: ReactNode }) {
   return (
     <section className="dg-panel" aria-labelledby={id} data-testid={id}>
       <h2 id={id}>{label}</h2>
@@ -51,8 +51,7 @@ function Panel({
 }
 
 function metricText(m: { numerator: number; denominator: number; ratio: number | null }) {
-  const pct =
-    m.ratio === null ? "—" : `${(m.ratio * 100).toFixed(1).replace(/\.0$/, "")}%`;
+  const pct = m.ratio === null ? "—" : `${(m.ratio * 100).toFixed(1).replace(/\.0$/, "")}%`;
   return `${pct} (${m.numerator}/${m.denominator})`;
 }
 
@@ -145,8 +144,8 @@ export default function DatasetDetailPage({ datasetId }: { datasetId: string }) 
       </nav>
 
       <div className="dg-note" role="note">
-        Snapshot wersji jest niezmienny. aiStatus = NOT_REQUESTED (klasyfikacja AI
-        nieuruchomiona). Visibility i personalDataStatus to deklaracje. Magazyn w RAM.
+        Snapshot wersji jest niezmienny. aiStatus = NOT_REQUESTED (klasyfikacja AI nieuruchomiona).
+        Visibility i personalDataStatus to deklaracje. Magazyn w RAM.
       </div>
 
       {state.status === "loading" ? <p role="status">Ładowanie…</p> : null}
@@ -218,7 +217,8 @@ export default function DatasetDetailPage({ datasetId }: { datasetId: string }) 
                   defaultValue={state.payload.versions[0]?.stewardId ?? "U-03"}
                 />
                 <label htmlFor="ownerId">
-                  OwnerId (opcjonalnie; musi być równy stałemu właścicielowi {state.payload.dataset.ownerId})
+                  OwnerId (opcjonalnie; musi być równy stałemu właścicielowi{" "}
+                  {state.payload.dataset.ownerId})
                 </label>
                 <input
                   id="ownerId"
@@ -243,7 +243,12 @@ export default function DatasetDetailPage({ datasetId }: { datasetId: string }) 
                   <option value="CATALOG">CATALOG</option>
                 </select>
                 <label htmlFor="personalDataStatus">Dane osobowe (puste = dziedzicz)</label>
-                <select id="personalDataStatus" name="personalDataStatus" disabled={busy} defaultValue="">
+                <select
+                  id="personalDataStatus"
+                  name="personalDataStatus"
+                  disabled={busy}
+                  defaultValue=""
+                >
                   <option value="">— dziedzicz —</option>
                   <option value="UNDETERMINED">UNDETERMINED</option>
                   <option value="YES">YES</option>
@@ -349,17 +354,14 @@ export default function DatasetDetailPage({ datasetId }: { datasetId: string }) 
                           <td>
                             <code>{selected.inspectionId}</code>
                             <p>
-                              Otwórz{" "}
-                              <Link href="/inspection">/inspection</Link> i wklej ID w pole
+                              Otwórz <Link href="/inspection">/inspection</Link> i wklej ID w pole
                               odczytu raportu (deep-link w piątym PR).
                             </p>
                           </td>
                         </tr>
                         <tr>
                           <th scope="row">AI</th>
-                          <td>
-                            {selected.aiStatus} — Klasyfikacja AI nieuruchomiona
-                          </td>
+                          <td>{selected.aiStatus} — Klasyfikacja AI nieuruchomiona</td>
                         </tr>
                       </tbody>
                     </table>
@@ -368,8 +370,8 @@ export default function DatasetDetailPage({ datasetId }: { datasetId: string }) 
 
                 <Panel label="SECTION_04 · Sygnały kontaktowe" id="catalog-contact-table">
                   <p>
-                    Siła reguły to heurystyka (nie confidence modelu). UNKNOWN ≠ brak
-                    danych osobowych.
+                    Siła reguły to heurystyka (nie confidence modelu). UNKNOWN ≠ brak danych
+                    osobowych.
                   </p>
                   <div className="dg-table">
                     <table data-testid="catalog-contact-table">
@@ -386,18 +388,12 @@ export default function DatasetDetailPage({ datasetId }: { datasetId: string }) 
                         {selected.contacts.map((c) => (
                           <tr key={c.column}>
                             <th scope="row">{c.column}</th>
+                            <td>{c.label === "UNKNOWN" ? "Nieustalono" : c.label}</td>
                             <td>
-                              {c.label === "UNKNOWN" ? "Nieustalono" : c.label}
-                            </td>
-                            <td>
-                              {c.label === "UNKNOWN"
-                                ? `— / ${c.total}`
-                                : `${c.matched}/${c.total}`}
+                              {c.label === "UNKNOWN" ? `— / ${c.total}` : `${c.matched}/${c.total}`}
                             </td>
                             <td>{c.headerMatch ? "Tak" : "Nie"}</td>
-                            <td>
-                              {c.label === "UNKNOWN" ? "—" : scorePct(c.score)}
-                            </td>
+                            <td>{c.label === "UNKNOWN" ? "—" : scorePct(c.score)}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -412,7 +408,9 @@ export default function DatasetDetailPage({ datasetId }: { datasetId: string }) 
 
       <footer className="dg-footer">
         <span>DataGuard · Katalog</span>
-        <strong role="status">STATUS: {busy || state.status === "loading" ? "PRZETWARZANIE" : "GOTOWE"}</strong>
+        <strong role="status">
+          STATUS: {busy || state.status === "loading" ? "PRZETWARZANIE" : "GOTOWE"}
+        </strong>
       </footer>
     </main>
   );

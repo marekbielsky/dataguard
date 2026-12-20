@@ -14,24 +14,22 @@
  * - klasyfikacja i walidacja źródeł są poza modułem; brak dekoratorów i providerów.
  */
 
-import type { IssueCode, QualityIssue, Recommendation } from '../contract';
+import type { IssueCode, QualityIssue, Recommendation } from "../contract.ts";
 
 export type { IssueCode, QualityIssue, Recommendation };
 
 /** Wyczerpujące mapowanie kod problemu -> tekst zalecenia (zwykły tekst, bez HTML). */
 const ACTIONS: { readonly [K in IssueCode]: string } = {
-  MISSING_VALUE: 'Sprawdź brakujące wartości w źródle.',
-  DUPLICATE_KEY: 'Porównaj rekordy z tym samym kluczem przed scaleniem.',
-  MISSING_KEY_COLUMN: 'Dodaj kolumnę klucza lub wybierz właściwy schemat.',
+  MISSING_VALUE: "Sprawdź brakujące wartości w źródle.",
+  DUPLICATE_KEY: "Porównaj rekordy z tym samym kluczem przed scaleniem.",
+  MISSING_KEY_COLUMN: "Dodaj kolumnę klucza lub wybierz właściwy schemat.",
 };
 
 export function buildRecommendations(issues: readonly QualityIssue[]): Recommendation[] {
-  return issues.map(
-    (issue): Recommendation => ({
-      code: issue.code,
-      column: issue.column,
-      records: [...issue.records],
-      action: ACTIONS[issue.code],
-    }),
-  );
+  return issues.map((issue): Recommendation => ({
+    code: issue.code,
+    column: issue.column,
+    records: [...issue.records],
+    action: ACTIONS[issue.code],
+  }));
 }

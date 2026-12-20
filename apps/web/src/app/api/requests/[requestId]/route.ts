@@ -28,15 +28,15 @@ const STATUS: Partial<Record<RequestErrorCode, number>> = {
   INTERNAL_ERROR: 500,
 };
 
-function reply(body: Record<string, unknown> & { ok: boolean; code?: RequestErrorCode }, okStatus: number) {
-  const status = body.ok ? okStatus : STATUS[body.code as RequestErrorCode] ?? 400;
+function reply(
+  body: Record<string, unknown> & { ok: boolean; code?: RequestErrorCode },
+  okStatus: number,
+) {
+  const status = body.ok ? okStatus : (STATUS[body.code as RequestErrorCode] ?? 400);
   return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
 
-export async function GET(
-  _req: Request,
-  { params }: { params: Promise<{ requestId: string }> },
-) {
+export async function GET(_req: Request, { params }: { params: Promise<{ requestId: string }> }) {
   const { requestId } = await params;
   const request = getRequestStore().get(requestId);
   if (!request) return reply({ ok: false, code: "NOT_FOUND", field: "requestId" }, 200);
@@ -48,11 +48,12 @@ export async function PATCH(
   { params }: { params: Promise<{ requestId: string }> },
 ) {
   const { requestId } = await params;
-  const buf = await request.arrayBuffer();
-  if (buf.byteLength > MAX_BODY_BYTES) return reply({ ok: false, code: "INPUT_TOO_LARGE" }, 200);
+  const { readBodyLimited } = await import("@/lib/read-limited-body");
+  const limited = await readBodyLimited(request, MAX_BODY_BYTES);
+  if (!limited.ok) return reply({ ok: false, code: "INPUT_TOO_LARGE" }, 200);
   let raw: unknown;
   try {
-    raw = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(buf));
+    raw = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(limited.bytes));
   } catch {
     return reply({ ok: false, code: "INVALID_INPUT", field: "body" }, 200);
   }

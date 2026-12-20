@@ -5,7 +5,7 @@ import {
   type CatalogError,
   type DatasetVisibility,
   type PersonalDataStatus,
-} from "../contract";
+} from "../contract.ts";
 
 export type ValidatedMetadata = {
   datasetId?: string;
@@ -27,11 +27,7 @@ function oneString(value: FormDataEntryValue | null, field: string): string | Ca
   return value;
 }
 
-function requireNonEmpty(
-  raw: string,
-  field: string,
-  max: number,
-): string | CatalogError {
+function requireNonEmpty(raw: string, field: string, max: number): string | CatalogError {
   const trimmed = raw.trim();
   if (!trimmed) return { ok: false, code: "INVALID_INPUT", field };
   if (trimmed.length > max) return { ok: false, code: "INVALID_INPUT", field };
@@ -109,21 +105,13 @@ export function validateCatalogForm(form: FormData): ValidatedMetadata | Catalog
 
   const description = optionalText(descRaw, "description", LIMITS.text);
   if (typeof description !== "string") return description;
-  const processingDescription = optionalText(
-    procRaw,
-    "processingDescription",
-    LIMITS.text,
-  );
+  const processingDescription = optionalText(procRaw, "processingDescription", LIMITS.text);
   if (typeof processingDescription !== "string") return processingDescription;
 
   const visibility = optionalEnum(visRaw, "visibility", VISIBILITY_VALUES);
   if (visibility && typeof visibility === "object" && "ok" in visibility) return visibility;
   const personalDataStatus = optionalEnum(pdRaw, "personalDataStatus", PERSONAL_DATA_VALUES);
-  if (
-    personalDataStatus &&
-    typeof personalDataStatus === "object" &&
-    "ok" in personalDataStatus
-  ) {
+  if (personalDataStatus && typeof personalDataStatus === "object" && "ok" in personalDataStatus) {
     return personalDataStatus;
   }
 
