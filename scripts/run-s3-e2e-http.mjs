@@ -8,7 +8,12 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const port = String(process.argv[2] || '3160');
+const port = String(
+  process.argv[2] || process.env.DATAGUARD_E2E_PORT || '3160',
+);
+const skipBuild =
+  process.env.DATAGUARD_SKIP_BUILD === '1' ||
+  process.env.DATAGUARD_SKIP_BUILD === 'true';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const base = `http://127.0.0.1:${port}`;
 const testFile = path.join(root, 'tests/e2e/sprint3-flow.http.test.mjs');
@@ -44,8 +49,12 @@ async function waitForServer(timeoutMs = 90_000) {
 
 let server = null;
 try {
-  console.log('→ build');
-  await run('pnpm', ['--filter', '@dataguard/web', 'build']);
+  if (skipBuild) {
+    console.log('→ build skipped (DATAGUARD_SKIP_BUILD)');
+  } else {
+    console.log('→ build');
+    await run('pnpm', ['--filter', '@dataguard/web', 'build']);
+  }
   console.log(`→ start ${base}`);
   server = spawn(
     'pnpm',

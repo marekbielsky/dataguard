@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   quality:
-    name: Lint, typecheck, build
+    name: Lint, typecheck, unit, build
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -43,5 +43,52 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      - name: Unit tests
+        run: pnpm test:unit
+
       - name: Build
         run: pnpm build
+
+  e2e-http:
+    name: E2E HTTP (katalog → risk → wnioski)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.21.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: E2E HTTP
+        run: pnpm test:e2e:http
+        env:
+          # stały port w CI; skrypt sam buduje, startuje Next i zabija proces
+          DATAGUARD_E2E_PORT: "3160"
+
+  # Jeden status do branch protection: Settings → Branches → Require status checks → "CI"
+  ci:
+    name: CI
+    needs: [quality, e2e-http]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require quality + e2e-http
+        run: |
+          set -euo pipefail
+          echo "quality=${{ needs.quality.result }}"
+          echo "e2e-http=${{ needs.e2e-http.result }}"
+          test "${{ needs.quality.result }}" = "success"
+          test "${{ needs.e2e-http.result }}" = "success"
