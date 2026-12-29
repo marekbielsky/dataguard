@@ -1,3 +1,4 @@
+import { dimensions } from "../quality/dimensions.ts";
 /**
  * Wspólny use case inspekcji CSV (integracja S3).
  * Jeden odczyt File → decode → parse → analizy bez mutacji Dataset.
@@ -144,7 +145,11 @@ export async function analyzeInspectionFile(file: File): Promise<AnalyzeFileResu
   const iqr = buildIqr(dataset, profiles);
   const similarity = buildSimilarity(dataset, profiles);
   const analysis: QualityAnalysis = { profiles, contacts, iqr, similarity };
-  const report: QualityReport = { ...quality, analysis };
+  const report: QualityReport = {
+    ...quality,
+    analysis,
+    dimensions: dimensions(dataset, quality, new Date()),
+  };
   const recommendations = buildRecommendations(report.issues);
 
   return {
