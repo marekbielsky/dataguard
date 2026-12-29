@@ -69,6 +69,7 @@ const copyAssessment = (a: RiskAssessment): RiskAssessment => ({
   assessedBy: a.assessedBy,
   answers: copyAnswers(a.answers),
   result: copyResult(a.result),
+  ...(a.evidence ? { evidence: structuredClone(a.evidence) } : {}),
 });
 
 export function createRiskStore({
@@ -97,6 +98,7 @@ export function createRiskStore({
         assessedBy: draft.assessedBy,
         answers: draft.answers,
         result: draft.result,
+        evidence: draft.evidence,
       });
       byId.set(assessmentId, assessment);
       order.push(assessmentId);

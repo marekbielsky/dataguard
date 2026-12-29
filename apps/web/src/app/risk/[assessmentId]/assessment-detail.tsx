@@ -131,6 +131,29 @@ export default function AssessmentDetail({ assessmentId }: { assessmentId: strin
             </p>
           </section>
 
+          <section className="dg-panel">
+            <h2>Dowody do weryfikacji przez człowieka</h2>
+            {state.assessment.evidence?.escalation && (
+              <p role="alert">Zastosowanie wymaga eskalacji.</p>
+            )}
+            {state.assessment.evidence ? (
+              <ul>
+                {state.assessment.evidence.points.map((point) => (
+                  <li key={point.code}>
+                    <strong>
+                      {point.code} · {point.status}
+                    </strong>{" "}
+                    — {point.reason}
+                    {point.required && ["GAP", "MISSING"].includes(point.status)
+                      ? " Wymaga uzupełnienia."
+                      : ""}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>Starsza ocena nie zawiera analizy dowodów.</p>
+            )}
+          </section>
           <section className="dg-panel" data-testid="risk-findings">
             <h2>Kontrole gotowości</h2>
             <div className="dg-table">

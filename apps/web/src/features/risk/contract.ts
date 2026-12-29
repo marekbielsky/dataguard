@@ -54,6 +54,7 @@ export type RiskSubject = {
 export type ResolveRiskSubject = (datasetVersionId: string) => Promise<RiskSubject | null>;
 
 export type CreateRiskAssessmentInput = {
+  notes?: import("../evidence/domain").EvidenceNotes;
   datasetVersionId: string;
   intendedUse: string;
   assessedBy: string;
@@ -61,6 +62,7 @@ export type CreateRiskAssessmentInput = {
 };
 
 export type RiskAssessment = {
+  evidence?: import("../evidence/domain").EvidenceAssessment;
   assessmentId: string;
   createdAt: string;
   questionnaireVersion: "1.0";
