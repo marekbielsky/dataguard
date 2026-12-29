@@ -1,0 +1,21 @@
+.review-history {
+  max-width: 52rem;
+  margin: auto;
+  padding: 2rem;
+  overflow-wrap: anywhere;
+}
+.review-history li {
+  break-inside: avoid;
+  border-bottom: 1px solid currentColor;
+}
+@media print {
+  .review-history {
+    color: black;
+    background: white;
+    padding: 0;
+  }
+  .review-history button,
+  .review-history > a {
+    display: none;
+  }
+}
