@@ -1,3 +1,4 @@
+import { Alerts } from "@/features/quality-alerts/panel";
 import { Suspense } from "react";
 import Link from "next/link";
 import { getInspectionStore } from "@/features/inspection/server/inspection-store";
@@ -84,6 +85,7 @@ async function Results({ params }: Props) {
           </section>
         ))}
       </div>
+      <Alerts key={version.datasetId} datasetId={version.datasetId} cards={cards} />
     </main>
   );
 }
