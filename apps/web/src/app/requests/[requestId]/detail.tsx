@@ -1,4 +1,5 @@
 "use client";
+import Decision from "@/features/review/ui/decision";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -360,6 +361,7 @@ export default function RequestDetail({ requestId }: { requestId: string }) {
           </section>
         </>
       ) : null}
+      {req && <Decision key={req.requestId} request={req} />}
     </main>
   );
 }
