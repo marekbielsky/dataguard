@@ -49,6 +49,7 @@ export type QualityAnalysis = {
 };
 
 export type QualityReport = {
+  dimensions?: import("./quality/dimensions").Dimensions;
   rowCount: number;
   completeness: Metric;
   uniqueness: Metric;

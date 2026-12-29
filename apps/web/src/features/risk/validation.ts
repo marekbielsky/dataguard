@@ -1,5 +1,6 @@
 import type { Answers, CreateRiskAssessmentInput, QuestionId, RiskError } from "./contract.ts";
 
+import { evidenceCodes, type EvidenceNotes } from "../evidence/domain/index.ts";
 const ANSWER_VALUES = ["YES", "NO", "UNKNOWN"] as const;
 const LIMITS = { intendedUse: 1000, assessedBy: 120 } as const;
 
@@ -33,7 +34,7 @@ export function validateCreateInput(raw: unknown): ValidatedCreate | RiskError {
     return { ok: false, code: "INVALID_INPUT", field: "body" };
   }
 
-  const allowed = new Set(["datasetVersionId", "intendedUse", "assessedBy", "answers"]);
+  const allowed = new Set(["datasetVersionId", "intendedUse", "assessedBy", "answers", "notes"]);
   for (const key of Object.keys(raw)) {
     if (!allowed.has(key)) {
       return { ok: false, code: "INVALID_INPUT", field: key };
@@ -78,6 +79,21 @@ export function validateCreateInput(raw: unknown): ValidatedCreate | RiskError {
     }
   }
 
+  const notes: EvidenceNotes = {};
+  if (raw.notes !== undefined) {
+    if (
+      !isPlainObject(raw.notes) ||
+      Object.keys(raw.notes).some((k) => !evidenceCodes.some((code) => k === code))
+    )
+      return { ok: false, code: "INVALID_INPUT", field: "notes" };
+    for (const code of evidenceCodes) {
+      const value = raw.notes[code];
+      if (value === undefined) continue;
+      if (typeof value !== "string" || value.length > 500)
+        return { ok: false, code: "INVALID_INPUT", field: "notes." + code };
+      if (value.trim()) notes[code] = value.trim();
+    }
+  }
   const answers = {} as Answers;
   for (const id of ALL_QUESTION_IDS) {
     answers[id] = raw.answers[id] as Answers[QuestionId];
@@ -88,5 +104,6 @@ export function validateCreateInput(raw: unknown): ValidatedCreate | RiskError {
     intendedUse,
     assessedBy,
     answers,
+    ...(raw.notes === undefined ? {} : { notes }),
   };
 }

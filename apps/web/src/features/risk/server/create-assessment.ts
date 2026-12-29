@@ -5,6 +5,7 @@ import type {
   RiskError,
 } from "../contract.ts";
 import { QUESTIONNAIRE_VERSION } from "../contract.ts";
+import { assessEvidence } from "../../evidence/domain/index.ts";
 import { evaluateRisk } from "../evaluate-risk.ts";
 import { validateCreateInput } from "../validation.ts";
 import type { RiskStore } from "../storage/create-risk-store.ts";
@@ -50,6 +51,12 @@ export async function createAssessment(
     assessedBy: validated.assessedBy,
     answers: validated.answers,
     result,
+    evidence: assessEvidence({
+      datasetVersionId: subject.datasetVersionId,
+      intendedUse: validated.intendedUse,
+      screening: result,
+      notes: validated.notes,
+    }),
   });
 
   if (!saved.ok) {
