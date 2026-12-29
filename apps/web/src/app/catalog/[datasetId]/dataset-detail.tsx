@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { Lineage } from "@/features/lineage/lineage";
+import { PrivacyNotice } from "@/features/privacy-signals/notice";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type {
@@ -384,6 +385,7 @@ export default function DatasetDetailPage({ datasetId }: { datasetId: string }) 
                   </div>
                 </Panel>
 
+                <PrivacyNotice version={selected} />
                 <Panel label="SECTION_04 · Sygnały kontaktowe" id="catalog-contact-table">
                   <p>
                     Siła reguły to heurystyka (nie confidence modelu). UNKNOWN ≠ brak danych
