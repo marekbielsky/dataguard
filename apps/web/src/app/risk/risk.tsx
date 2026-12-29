@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { evidenceCodes, prompts, type EvidenceNotes } from "@/features/evidence/domain";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type {
@@ -50,6 +51,7 @@ export default function RiskPage() {
   const [datasetVersionId, setDatasetVersionId] = useState(preselect);
   const [intendedUse, setIntendedUse] = useState("");
   const [assessedBy, setAssessedBy] = useState("U-DEMO-01");
+  const [notes, setNotes] = useState<EvidenceNotes>({});
   const [answers, setAnswers] = useState<Answers>(defaultAnswers);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -99,7 +101,7 @@ export default function RiskPage() {
       const res = await fetch("/api/risk/assessments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ datasetVersionId, intendedUse, assessedBy, answers }),
+        body: JSON.stringify({ datasetVersionId, intendedUse, assessedBy, answers, notes }),
         cache: "no-store",
       });
       const body = await res.json();
@@ -153,7 +155,10 @@ export default function RiskPage() {
                 data-testid="risk-subject"
                 value={datasetVersionId}
                 disabled={busy}
-                onChange={(ev) => setDatasetVersionId(ev.target.value)}
+                onChange={(ev) => {
+                  setDatasetVersionId(ev.target.value);
+                  setNotes({});
+                }}
                 required
               >
                 <option value="">— wybierz —</option>
@@ -253,6 +258,20 @@ export default function RiskPage() {
                 </fieldset>
               ))}
 
+              <details>
+                <summary>Dowody i uzasadnienia (opcjonalnie)</summary>
+                <p>Opisz dowody bez danych osobowych. Maksymalnie 500 znaków na punkt.</p>
+                {evidenceCodes.map((code) => (
+                  <label key={code} style={{ display: "block" }}>
+                    {prompts[code]}
+                    <textarea
+                      maxLength={500}
+                      value={notes[code] ?? ""}
+                      onChange={(event) => setNotes({ ...notes, [code]: event.target.value })}
+                    />
+                  </label>
+                ))}
+              </details>
               <button type="submit" disabled={busy || !datasetVersionId} data-testid="risk-submit">
                 [ACT_01] Zapisz ocenę
               </button>
