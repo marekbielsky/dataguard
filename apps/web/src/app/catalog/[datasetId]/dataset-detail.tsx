@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { Lineage } from "@/features/lineage/lineage";
-import { PrivacyNotice } from "@/features/privacy-signals/notice";
+import { ClassificationPanel } from "@/features/classification/ui/panel";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type {
@@ -160,8 +160,8 @@ export default function DatasetDetailPage({ datasetId }: { datasetId: string }) 
       </nav>
 
       <div className="dg-note" role="note">
-        Snapshot wersji jest niezmienny. aiStatus = NOT_REQUESTED (klasyfikacja AI nieuruchomiona).
-        Visibility i personalDataStatus to deklaracje. Magazyn w RAM.
+        Snapshot wersji jest niezmienny. Wyniki klasyfikacji są przechowywane oddzielnie. Visibility
+        i personalDataStatus to deklaracje. Magazyn w RAM.
       </div>
 
       {state.status === "loading" ? <p role="status">Ładowanie…</p> : null}
@@ -378,14 +378,14 @@ export default function DatasetDetailPage({ datasetId }: { datasetId: string }) 
                         </tr>
                         <tr>
                           <th scope="row">AI</th>
-                          <td>{selected.aiStatus} — Klasyfikacja AI nieuruchomiona</td>
+                          <td>Wyniki w sekcji klasyfikacji poniżej</td>
                         </tr>
                       </tbody>
                     </table>
                   </div>
                 </Panel>
 
-                <PrivacyNotice version={selected} />
+                <ClassificationPanel key={selected.datasetVersionId} version={selected} />
                 <Panel label="SECTION_04 · Sygnały kontaktowe" id="catalog-contact-table">
                   <p>
                     Siła reguły to heurystyka (nie confidence modelu). UNKNOWN ≠ brak danych
