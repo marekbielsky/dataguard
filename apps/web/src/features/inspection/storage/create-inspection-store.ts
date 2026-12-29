@@ -120,6 +120,7 @@ const copyInspection = (
     uniqueness: copyMetric(report.uniqueness),
     issues: report.issues.map(copyIssue),
   };
+  if (report.dimensions) nextReport.dimensions = structuredClone(report.dimensions);
   const analysis = copyAnalysis(report.analysis);
   if (analysis !== undefined) nextReport.analysis = analysis;
 
